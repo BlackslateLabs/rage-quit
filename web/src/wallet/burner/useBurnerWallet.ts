@@ -1,6 +1,7 @@
 // Vendored from https://predict-pm-amm.dev/burner/useBurnerWallet.ts on 2026-12-08 (third-party, pm-AMM burner wallet kit).
-// Reviewed in full before vendoring. Commit "vendor ... verbatim" is the pristine copy; later commits adapt it.
-"use client";
+// Reviewed in full before vendoring. The commit "vendor ... verbatim" is the pristine copy; `git diff` against it
+// shows our adaptations, all marked "RQ:" below (no "use client", shared Connection, funding errors caught).
+// RQ: dropped upstream's "use client" (Next.js only; Vite would warn about a module-level directive).
 /**
  * React hook: a funded devnet burner wallet + a signing pm-AMM client.
  *
@@ -27,9 +28,13 @@ import {
 
 export type BurnerStatus = "loading" | "funding" | "ready" | "error";
 
-export function useBurnerWallet(opts: { storageKey?: string; rpc?: string } = {}) {
-  const { storageKey, rpc = DEVNET.rpc } = opts;
-  const connection = useMemo(() => new Connection(rpc, "confirmed"), [rpc]);
+// RQ: optional `connection` so the app shares ONE Connection with the wallet-adapter ConnectionProvider.
+export function useBurnerWallet(opts: { storageKey?: string; rpc?: string; connection?: Connection } = {}) {
+  const { storageKey, rpc = DEVNET.rpc, connection: sharedConnection } = opts;
+  const connection = useMemo(
+    () => sharedConnection ?? new Connection(rpc, "confirmed"),
+    [sharedConnection, rpc],
+  );
   const [keypair, setKeypair] = useState<Keypair | null>(null);
   const [balances, setBalances] = useState<Balances | null>(null);
   const [status, setStatus] = useState<BurnerStatus>("loading");
@@ -48,18 +53,25 @@ export function useBurnerWallet(opts: { storageKey?: string; rpc?: string } = {}
     if (!keypair) return;
     let cancelled = false;
     setStatus("funding");
-    ensureFunded(connection, keypair.publicKey).then(({ balances, fund }) => {
-      if (cancelled) return;
-      setBalances(balances);
-      const empty = balances.sol === 0 || balances.usdc === 0;
-      if (fund && !fund.funded && empty) {
-        setError(fund.reason);
+    ensureFunded(connection, keypair.publicKey)
+      .then(({ balances, fund }) => {
+        if (cancelled) return;
+        setBalances(balances);
+        const empty = balances.sol === 0 || balances.usdc === 0;
+        if (fund && !fund.funded && empty) {
+          setError(fund.reason);
+          setStatus("error");
+        } else {
+          setError(null);
+          setStatus("ready");
+        }
+      })
+      // RQ: upstream leaves an RPC failure (getBalances throwing) as an unhandled rejection, stuck on "funding".
+      .catch((e) => {
+        if (cancelled) return;
+        setError(e instanceof Error ? e.message : String(e));
         setStatus("error");
-      } else {
-        setError(null);
-        setStatus("ready");
-      }
-    });
+      });
     return () => {
       cancelled = true;
     };

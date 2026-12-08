@@ -1,5 +1,6 @@
 // Vendored from https://predict-pm-amm.dev/burner/burner.ts on 2026-12-08 (third-party, pm-AMM burner wallet kit).
-// Reviewed in full before vendoring. Commit "vendor ... verbatim" is the pristine copy; later commits adapt it.
+// Reviewed in full before vendoring. The commit "vendor ... verbatim" is the pristine copy; `git diff` against it
+// shows our adaptations, all marked "RQ:" below (constants from @rage-quit/core, in-flight funding dedupe).
 /**
  * Burner wallets for pm-AMM devnet apps: your users trade in one tap, with no
  * wallet extension and no devnet setup.
@@ -26,16 +27,19 @@ import { AnchorProvider } from "@anchor-lang/core";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { PmAmmClient } from "@pm-amm/sdk";
 import bs58 from "bs58";
+import { DEVNET_USDC_MINT, FAUCET_URL, PM_AMM_PROGRAM_ID } from "@rage-quit/core";
+import { RPC_URL } from "../config";
 
+// RQ: upstream hardcodes these; we take them from @rage-quit/core (same values). RPC is overridable via VITE_RPC_URL.
 export const DEVNET = {
-  rpc: "https://api.devnet.solana.com",
-  programId: new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"),
-  usdcMint: new PublicKey("3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ"), // mUSDC, 6 dp
-  faucetUrl: "https://pm-amm-devnet.vercel.app/api/faucet",
+  rpc: RPC_URL,
+  programId: PM_AMM_PROGRAM_ID,
+  usdcMint: DEVNET_USDC_MINT, // mUSDC, 6 dp
+  faucetUrl: FAUCET_URL,
 };
 
 /** Change it per app so two apps on the same domain don't share a wallet. */
-const DEFAULT_KEY = "pm-amm-burner";
+const DEFAULT_KEY = "rage-quit-burner"; // RQ: upstream default is "pm-amm-burner"
 
 // ---- storage -------------------------------------------------------------
 
@@ -123,8 +127,24 @@ export async function fundBurner(connection: Connection, owner: PublicKey): Prom
 /** Below these, `ensureFunded` asks the faucet for a top-up. */
 export const LOW = { sol: 0.003, usdc: 10 };
 
+/**
+ * RQ: in-flight dedupe per wallet. React StrictMode (dev) runs effects twice, which would hit the faucet twice
+ * (1 claim/hour/wallet) and make the second, refused, call overwrite the first result.
+ */
+const inflightFunding = new Map<string, ReturnType<typeof ensureFundedImpl>>();
+
 /** Fund the wallet if it is low on SOL or mUSDC. */
-export async function ensureFunded(connection: Connection, owner: PublicKey) {
+export function ensureFunded(connection: Connection, owner: PublicKey) {
+  const key = owner.toBase58();
+  let p = inflightFunding.get(key);
+  if (!p) {
+    p = ensureFundedImpl(connection, owner).finally(() => inflightFunding.delete(key));
+    inflightFunding.set(key, p);
+  }
+  return p;
+}
+
+async function ensureFundedImpl(connection: Connection, owner: PublicKey) {
   const before = await getBalances(connection, owner);
   if (before.sol >= LOW.sol && before.usdc >= LOW.usdc) return { balances: before, fund: null };
   const fund = await fundBurner(connection, owner);
