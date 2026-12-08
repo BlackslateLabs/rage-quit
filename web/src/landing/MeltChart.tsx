@@ -25,11 +25,7 @@ export default function MeltChart() {
     <section id="melt" className="scroll-mt-4">
       <Wrap className="flex flex-col gap-12 py-20 md:py-28">
         <div className="flex flex-wrap items-end justify-between gap-8">
-          <h2 className="stencil-h2 max-w-[780px]">The pool drains exactly when you want out.</h2>
-          <p className="m-0 max-w-[400px] text-lg leading-[1.55] text-ash">
-            pm-AMM shrinks its depth with √(time left), by design. Drag the clock on a real devnet market and watch the exit
-            price sink under the floor.
-          </p>
+          <h2 className="stencil-h2 max-w-[1100px]">The pool drains exactly when you want out.</h2>
         </div>
 
         <div className="flex flex-wrap items-stretch gap-10">

@@ -109,10 +109,6 @@ export default function BreakGlass() {
             <br />
             <span className="text-hazard">Pull. Get paid.</span>
           </h2>
-          <p className="m-0 max-w-[520px] text-lg leading-[1.55] text-ash">
-            The escrow already holds 1,000 YES from an earlier quitter and has $0 cash. Pull anyway: the pairs redeem first, then
-            you get paid, all in one Solana transaction.
-          </p>
           <div className="flex max-w-[520px] flex-col gap-2.5 border-2 border-rust bg-char p-[22px] font-mono" aria-live="polite">
             <div className="flex justify-between gap-3 text-[13px] font-semibold text-ash">
               <span>exercise(NO, 1,000) at 40¢</span>

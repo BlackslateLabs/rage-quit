@@ -17,10 +17,6 @@ export default function EvacuationPlan() {
             <br />
             <span className="text-alarm">two wrongs make a right.</span>
           </h2>
-          <p className="m-0 max-w-[420px] text-lg leading-[1.55]">
-            A YES holder and a NO holder both quit into one escrow. pm-AMM's <code className="font-mono font-semibold">redeem_pair</code>{' '}
-            melts 1 YES + 1 NO into $1 inside the exercise transaction, so the underwriter only reserves for the larger side.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-stretch gap-8">

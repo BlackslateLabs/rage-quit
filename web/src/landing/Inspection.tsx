@@ -10,10 +10,6 @@ export default function Inspection() {
       <Wrap className="flex flex-wrap items-center gap-14 py-20 md:py-26">
         <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-6">
           <h2 className="stencil-h2">Half the collateral. Fully covered.</h2>
-          <p className="m-0 text-lg font-medium leading-[1.55]">
-            The program reserves for the worst exercise path, not the sum of both sides. It checks the four corners on every buy
-            and every exercise. Unsold capacity needs nothing.
-          </p>
           <div className="flex flex-wrap items-baseline gap-4">
             <span className="font-stencil text-[96px] leading-none">50%</span>
             <span className="text-[17px] font-bold">less collateral than two separate puts</span>
