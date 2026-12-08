@@ -110,14 +110,14 @@ export function toClientError(e: unknown): RageQuitClientError {
 
   const logs = errorLogs(e).join('\n')
   const blob = `${msg}\n${logs}`
-  if (d.otherProgram) {
-    return new RageQuitClientError('Unknown', `pm-AMM rejected the transaction (error ${d.number ?? '?'}): ${d.message ?? 'see the transaction logs'}.`)
-  }
   if (/insufficient lamports|no record of a prior credit|insufficient funds for (fee|rent)|Blockhash not found.*insufficient/i.test(blob) || /AccountNotFound/.test(blob)) {
     return new RageQuitClientError('InsufficientSol', 'This wallet has no SOL for network fees or account rent. Use the faucet in the wallet menu first.')
   }
-  if (/Error: insufficient funds|custom program error: 0x1$/m.test(blob) || (d.number === 1 && !d.otherProgram)) {
+  if (/Error: insufficient funds|custom program error: 0x1$/m.test(blob)) {
     return new RageQuitClientError('InsufficientFunds', "This wallet doesn't hold enough of the token for that (USDC for deposits and premiums, YES/NO tokens for exercising).")
+  }
+  if (d.otherProgram) {
+    return new RageQuitClientError('Unknown', `pm-AMM rejected the transaction (error ${d.number ?? '?'}): ${d.message ?? 'see the transaction logs'}.`)
   }
   if (d.anchorName === 'AccountNotInitialized' || /AccountNotInitialized/.test(blob)) {
     return new RageQuitClientError('AccountMissing', `A required token account doesn't exist yet${d.message ? ` (${d.message})` : ''}.`)
@@ -148,7 +148,10 @@ export class ChainRageQuitClient implements RageQuitClient {
     const conn = this.getWallet().connection
     const offers = await coreListOffers(conn, this.program(), new PublicKey(market))
     const views = await this.toViews(offers)
-    views.sort((a, b) => b.expiryTs - a.expiryTs || (a.address < b.address ? -1 : 1))
+    // No creation time on chain: live offers first, then the best funded (spam offers are empty), then the latest expiry.
+    const now = nowSec()
+    const live = (o: OfferView) => (o.expiryTs > now ? 1 : 0)
+    views.sort((a, b) => live(b) - live(a) || (b.escrowUsdc > a.escrowUsdc ? 1 : b.escrowUsdc < a.escrowUsdc ? -1 : 0) || b.expiryTs - a.expiryTs || (a.address < b.address ? -1 : 1))
     this.lastPrint.set(market, fingerprint(views))
     return views
   }
