@@ -26,6 +26,8 @@ const note = (what: string, sig: string) => {
 const builder = load('builder.json')
 const market = new PublicKey(process.env.MARKET!)
 const wallets = { uw: Keypair.generate(), a: Keypair.generate(), b: Keypair.generate() }
+// SMOKE_KEYS=<file>: keep the throwaway keys so a killed run can still be swept by hand (never commit that file).
+if (process.env.SMOKE_KEYS) fs.writeFileSync(process.env.SMOKE_KEYS, JSON.stringify(Object.values(wallets).map((k) => Array.from(k.secretKey))))
 
 function rq(kp: Keypair) {
   const provider = new AnchorProvider(conn, new Wallet(kp), { commitment: 'confirmed', preflightCommitment: 'confirmed' })

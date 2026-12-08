@@ -47,6 +47,7 @@ export function useDemoMarket(): DemoMarket {
     if (!ENV_MARKET) return
     let stop = false
     let hadDevnet = false
+    let failures = 0
     let pda: PublicKey
     try {
       pda = new PublicKey(ENV_MARKET)
@@ -62,14 +63,19 @@ export function useDemoMarket(): DemoMarket {
         if (stop) return
         if (!v) throw new Error(`market ${ENV_MARKET} not found on devnet`)
         hadDevnet = true
+        failures = 0
         setBase(v)
         setSource('devnet')
         setError(null)
       } catch (e) {
         if (stop) return
+        failures += 1
         setError(e instanceof Error ? e.message : String(e))
-        // Keep showing the last good devnet snapshot through a transient RPC error.
-        if (!hadDevnet) {
+        // Keep showing the last good devnet snapshot through a transient RPC error. Before the first
+        // good read, a public-RPC 429 must not flip the app to the synthetic market (and the mock
+        // client): retry, and only give up when the market is missing or the RPC keeps failing.
+        const missing = e instanceof Error && /not found on devnet/.test(e.message)
+        if (!hadDevnet && (missing || failures >= 8)) {
           setBase(synthetic())
           setSource('synthetic')
         }
