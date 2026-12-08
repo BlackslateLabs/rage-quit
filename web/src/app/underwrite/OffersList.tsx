@@ -79,7 +79,7 @@ export default function OffersList({
                   <span>Reserve / naive</span>
                   <b>
                     {fmtUsd(o.required, 0)} / {fmtUsd(o.naive, 0)}
-                    {o.naive > o.required && <span className="text-alarm"> −{capitalSavedPct(o.required, o.naive).toFixed(0)}%</span>}
+                    {o.naive > o.required && <span className="text-exit"> · saves {capitalSavedPct(o.required, o.naive).toFixed(0)}%</span>}
                   </b>
                 </span>
                 <span className="flex justify-between gap-2">

@@ -92,8 +92,8 @@ export default function OfferPanel({
         </Panel>
 
         <Panel title="ESCROW INVENTORY" aside="the offer’s three token accounts">
-          <dl className="m-0 grid grid-cols-3 gap-3 font-mono">
-            <Stat label="USDC" value={fmtUsd(o.escrowUsdc)} />
+          <dl className="m-0 grid grid-cols-2 gap-3 font-mono">
+            <Stat label="USDC" value={fmtUsd(o.escrowUsdc)} className="col-span-2" />
             <Stat label="YES" value={fmtTokens(o.escrowYes)} />
             <Stat label="NO" value={fmtTokens(o.escrowNo)} />
           </dl>
@@ -129,9 +129,9 @@ function Side({ name, k, sold, out, cap }: { name: string; k: bigint; sold: bigi
   )
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, className = '' }: { label: string; value: string; className?: string }) {
   return (
-    <div className="min-w-0 border-[3px] border-ink bg-paper p-3">
+    <div className={`min-w-0 border-[3px] border-ink bg-paper p-3 ${className}`}>
       <dt className="text-xs font-bold text-rust">{label}</dt>
       <dd className="m-0 text-[clamp(15px,1.5vw,20px)] font-bold whitespace-nowrap">{value}</dd>
     </div>

@@ -219,7 +219,7 @@ export default function BreakGlass() {
             </div>
             <div className="flex items-center justify-between gap-3 font-mono text-sm font-bold text-white">
               <span>{STEP_LABELS[idx]}</span>
-              <span className="bg-ink px-2 py-0.5 text-hazard">{idx + 1} / 4</span>
+              <span className="shrink-0 whitespace-nowrap bg-ink px-2 py-0.5 text-hazard">{idx + 1} / 4</span>
             </div>
           </div>
         </div>
