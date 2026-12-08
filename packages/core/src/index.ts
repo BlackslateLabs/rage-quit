@@ -2,3 +2,5 @@
 // Each feature branch adds its own module and ONE export line below (append-only to keep rebases trivial).
 export * from "./constants";
 export * from "./pmAmm";
+export * from "./modelError";
+export * from "./reserve";
