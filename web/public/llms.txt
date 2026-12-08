@@ -1,0 +1,59 @@
+# Rage Quit
+
+> Guaranteed, cash-backed exit prices for pm-AMM prediction-market positions on Solana devnet. Underwriters escrow USDC and sell exit rights at a floor price. When a YES holder and a NO holder both quit, the escrow nets their tokens into $1 through pm-AMM `redeem_pair` inside the same transaction, so the reserve covers the larger side, not the sum ("two wrongs make a right"). Hackathon build: devnet only, unaudited.
+
+- Live app: https://rage-quit.blackslate.me
+- Repo: https://github.com/BlackslateLabs/rage-quit
+- Full README with claims -> evidence table: https://github.com/BlackslateLabs/rage-quit#readme
+- This file: https://rage-quit.blackslate.me/llms.txt
+
+## Facts
+
+- rage_quit program (devnet): 4iiVL4oSLQ7fvdKpQ7vgfWMUyXeuGeZbCHsGPMnmqDNb
+  https://solscan.io/account/4iiVL4oSLQ7fvdKpQ7vgfWMUyXeuGeZbCHsGPMnmqDNb?cluster=devnet
+- Deploy tx: https://solscan.io/tx/K9odQKAzY7ukQg2t1QZf4CmFo5SnhXgXAbjLsYYZwZjHSF51dtC3ZKY7H1QMYB7ihFEayd8BTAom4v3L9wZZGCv?cluster=devnet
+- Build: reproducible in CI (Anchor 1.0.1, Solana 3.0.14, SBPFv3 via platform-tools v1.58). CI run https://github.com/BlackslateLabs/rage-quit/actions/runs/48081588208 produced the same .so as the deployed program, sha256 70268eaed277c638a2261faa5cf884a3134aa768e4774934bd9a8b57643ef6da
+- pm-AMM program (hard-checked in the program): GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y (https://github.com/sparkfun-labs/pm-amm)
+- Judge market (long-lived, ends 2026-12-20 00:00 UTC): BeHEyYAECLcd37r8ZEKoLrYkmuyycjEWDNckm975epgV
+  https://solscan.io/account/BeHEyYAECLcd37r8ZEKoLrYkmuyycjEWDNckm975epgV?cluster=devnet
+- Judge offer (strikes 0.40 / 0.40, premium 0.04, caps 50,000 per side): FGkF1xTyvMPBN9SbJvvfAjkfMzDshKwPx3rgDqcZwahd
+  https://solscan.io/account/FGkF1xTyvMPBN9SbJvvfAjkfMzDshKwPx3rgDqcZwahd?cluster=devnet
+- Collateral on the judge market is our own mock USDC (6 dp): 4uNC7TBrvogQZjNAN2DbaXzJa94aPQ92vXcXfzqnaWDE. The app mints it for you through /api/faucet.
+
+## Key code (GitHub, branch main)
+
+- exercise instruction (take tokens, then redeem_pair CPI, then pay): https://github.com/BlackslateLabs/rage-quit/blob/main/programs/rage_quit/src/lib.rs#L242-L402
+  - take tokens: #L272-L283, redeem_pair CPI: #L305-L323, pay holder: #L333-L353, final invariant: #L381-L389
+  - rejects after market resolution (L245-L246) and after expiry (L248-L249)
+- Reserve math, 4-corner max (Rust): https://github.com/BlackslateLabs/rage-quit/blob/main/programs/rage_quit/src/reserve.rs#L22-L50
+- Reserve math (TypeScript mirror): https://github.com/BlackslateLabs/rage-quit/blob/main/packages/core/src/reserve.ts#L48-L69
+- Shared test vectors (Rust and TS must agree): https://github.com/BlackslateLabs/rage-quit/blob/main/test-vectors/reserve.json
+- Invariant escrow_usdc >= required checked in: buy_right (lib.rs#L232-L237), exercise (lib.rs#L381-L389), withdraw (lib.rs#L119-L131 and #L158-L166); helper lib.rs#L469-L481
+- k_yes + k_no <= 1_000_000 check: https://github.com/BlackslateLabs/rage-quit/blob/main/programs/rage_quit/src/lib.rs#L47-L52
+- pm-AMM program ID constant: https://github.com/BlackslateLabs/rage-quit/blob/main/programs/rage_quit/src/constants.rs#L5 ; CPI program account check: lib.rs#L812-L814
+- Offer PDA owns the three escrow ATAs: https://github.com/BlackslateLabs/rage-quit/blob/main/programs/rage_quit/src/lib.rs#L574-L599
+- Integration tests (7 passing on devnet against the real pm-AMM): https://github.com/BlackslateLabs/rage-quit/blob/main/tests/rage_quit.ts
+- Program <-> client contract (PDAs, accounts, args, errors 6000-6011): https://github.com/BlackslateLabs/rage-quit/blob/main/docs/INTERFACE.md
+- Spec: https://github.com/BlackslateLabs/rage-quit/blob/main/docs/SPEC.md
+- Build log and findings: https://github.com/BlackslateLabs/rage-quit/blob/main/docs/PROGRESS-LOG.md
+- All deployed addresses and proof txs (machine-readable): https://github.com/BlackslateLabs/rage-quit/blob/main/deployments/devnet.json
+
+## On-chain proofs (devnet, Solscan)
+
+- Live exercise from the web app on the judge market, with redeem_pair(100): https://solscan.io/tx/bXCow3pM31Qmg2hcJnpppZfBBXVi7TF7AUGtnFiTLPCk6m79YS5AaA86vPGLU3wZqpDaEcDZyS91bVmoHuMg8hg?cluster=devnet
+- Integration suite, NO exercise that fires redeem_pair(1,000) and pays $400: https://solscan.io/tx/4C8GekmuKAnuFGSsZiLkVzuqKqSnBdg5oxzxY2k53oYM4RqnxHmZqD8YfqvWR7UHvy7WVnYRSbatwLnpki9QAaWy?cluster=devnet
+- Withdraw below the reserve, rejected on-chain with InsufficientReserve (6006), landed as a failed tx: https://solscan.io/tx/462ZEtXAxFiSnEU1LgidwevEESXiU3vtoQfkvCxw69Wd4tCdJ6vXp7s46nZUq5xQfmQvzDsbqpc7TpR4SRkTbaPP?cluster=devnet
+- Two-sided reserve stays $400 after selling 1,000 YES + 1,000 NO rights at 0.40: https://solscan.io/tx/3kKXxg1XuPvrwiY3qb27gCKd4722TGkDZNV6JpmhaaFSg44qBZWLyFufxMzxtMg29uhqjeU5ww59BFnQbFsEXMJS?cluster=devnet
+- Judge market seed: YES exercise https://solscan.io/tx/2n6aqLx8EGmne8B3hyugfNDch8WiRo3iTBzZkWMvUdSHk3mgXTc86yRMLRaWyUnPLEKbHoPVWzGqgPBwwgqr8QDk?cluster=devnet
+
+## Try it in 60 seconds
+
+1. Open https://rage-quit.blackslate.me/market . A burner wallet is created in your browser and funded by /api/faucet (1,000 mock USDC and a little SOL for fees). The top strip says LIVE ON DEVNET.
+2. In step 1 choose NO and 100 tokens. Press "Buy 100 NO on pm-AMM".
+3. In step 4 press "Buy protection" (premium $4.00 for a 40 cent floor).
+4. Press the red RAGE QUIT button. You receive $40.00. The receipt shows `redeem_pair(100) via pm-AMM` and a "View transaction" link.
+5. Open https://rage-quit.blackslate.me/underwrite to see the offer: required reserve vs the naive reserve, pairs redeemed, escrow balances.
+
+## Limits
+
+Devnet only. Unaudited. pm-AMM markets resolve manually (no oracle). Judge market uses mock USDC. Single dev key is the upgrade authority. The faucet abuse guard is best effort.
