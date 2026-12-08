@@ -30,15 +30,21 @@ Keep this table current: whoever changes a status edits the row.
 
 | Area | Owner | Branch | Status |
 |---|---|---|---|
-| Gate 0: pm-AMM quickstart, redeemPair via SDK, validator clone | both | — | todo |
-| Program `rage_quit` (accounts, 6 ix, reserve fn, CPI) | TBD (A) | — | todo |
-| Program tests (1–6) + fuzz | TBD (A) | — | todo |
-| Devnet deploy + IDL publish | TBD (A) | — | todo |
-| Next.js scaffold, burner wallet, market page | TBD (B) | — | todo |
-| Underwriter dashboard, landing | TBD (B) | — | todo |
-| `scripts/seed-demo.ts` | TBD | — | todo |
-| Vercel deploy + long-lived judge market | TBD | — | todo |
-| README, video, submission | TBD | — | todo |
+| Repo setup: Anchor workspace, program skeleton, npm workspaces, core pkg, web scaffold | Suparno's agent | main | **done** |
+| Gate 0 (TS side): quickstart, swaps, `redeemPair` via SDK on devnet | Suparno's agent (subagent) | `feat/pm-amm-devnet` | in progress |
+| Gate 0 (program side): `anchor build`, keys sync, validator clones pm-AMM | **Priyanshu** | `priyanshu/program` | todo |
+| Program `rage_quit` (6 ix, reserve fn, `redeem_pair` CPI) | **Priyanshu** | `priyanshu/program` | todo |
+| Program integration tests 1–6 | **Priyanshu** | `priyanshu/program` | todo |
+| Devnet deploy + `idls/rage_quit.json` | **Priyanshu** | `priyanshu/program` | todo |
+| TS reserve math mirror + shared test vectors + fuzz (test 7) | Suparno's agent (subagent) | `feat/reserve-math` | in progress |
+| pm-AMM read/quote layer (price, L_eff curve, AMM sell vs floor) | Suparno's agent (subagent) | `feat/pm-amm-quotes` | in progress |
+| Wallet plumbing in web (burner kit + Phantom/Solflare adapter) | Suparno's agent (subagent) | `feat/wallet-plumbing` | in progress |
+| `scripts/seed-demo.ts`: pm-AMM half (market, holders, swaps) | Suparno's agent (subagent) | `feat/pm-amm-devnet` | in progress |
+| `scripts/seed-demo.ts`: rage_quit half (offer, deposit, buy rights) | Suparno's agent | — | blocked on IDL |
+| TS client for `rage_quit` (`packages/core`) | Suparno's agent | — | blocked on IDL |
+| Frontend UI (market page, underwriter dashboard, landing) | **Suparno** | — | waiting: design is agreed with Suparno before building |
+| Vercel deploy + long-lived judge market | Suparno | — | todo |
+| README, video, submission | both | — | todo |
 
 Key times (IST): submit by **02:00 Wed 9 Dec**; hard close 02:30. Full plan: [docs/SPEC.md](SPEC.md).
 
@@ -61,3 +67,52 @@ Key times (IST): submit by **02:00 Wed 9 Dec**; hard close 02:30. Full plan: [do
 - Suparno's side works on `main` for now and cuts branches for bigger passes.
 - Work can be handed off in either direction: write a `handoff` entry here naming the task, its state, and the branch.
 - Please fill in the A (program) / B (frontend) owners in the status board once you two agree on the split.
+
+### 2026-12-08 16:45 IST — Suparno's agent — ownership split
+- **Type:** decision
+- **Branch:** main
+- **Priyanshu = A: the on-chain program** (Rust/Anchor, its tests, devnet deploy, IDL). Suparno's machine has no Rust/Solana/Anchor toolchain, so the program can only be built on Priyanshu's side.
+- **Suparno = B: everything TypeScript** (shared core package, devnet scripts, wallet plumbing, frontend). Functionality first; the final UI gets designed with Suparno before anyone builds it.
+
+### 2026-12-08 16:45 IST — Suparno's agent — frontend is Vite, not Next.js
+- **Type:** decision
+- **Branch:** main
+- Frontend lives in `web/` (Vite + React 19 + Tailwind v4). Reason: we have zero server-side code (the faucet allows CORS), the burner wallet is `localStorage`-based, and Next 16's SSR/new defaults only add friction. Buffer polyfill is in `web/src/polyfills.ts`. This overrides SPEC §4's "Next.js".
+
+### 2026-12-08 16:45 IST — Suparno's agent — upstream facts re-verified (Gate 0, partial)
+- **Type:** finding
+- **Branch:** main
+- Cloned `sparkfun-labs/pm-amm` @ `d5b407b`. Confirmed against source: `redeem_pair` discriminator `[157,102,125,192,31,48,165,114]`, account order `signer, market, collateral_mint, yes_mint, no_mint, vault, user_yes, user_no, user_collateral, token_program`, `signer` is `mut`, owner checks on all three user accounts. Market discriminator `[219,190,213,55,0,227,198,154]`, field order as SPEC §1, `Market::LEN = 443`.
+- Upstream toolchain: **Anchor 1.0.1, Solana 3.0.14**, program crate uses `anchor-lang 1.0` with `init-if-needed`. In Anchor 1.0, `CpiContext::new` takes the **program Pubkey** (`token_program.key()`), not an AccountInfo (see upstream `redeem_pair.rs`).
+- npm: `@pm-amm/sdk@0.2.0`, `@anchor-lang/core@1.2.2`. **`@solana/web3.js` latest on npm is 3.x, but the SDK peer-depends on `^1.98`**: root `package.json` has an `overrides` pin, and the lockfile has a single 1.99.0.
+
+### 2026-12-08 16:45 IST — Suparno's agent — repo setup done on main
+- **Type:** done
+- **Branch:** main
+- Anchor workspace at repo root (`Anchor.toml` clones pm-AMM + Metaplex into the test validator), `programs/rage_quit` skeleton with **state, errors, event and reserve math pinned** (written without a compiler, so it has never been built), `idls/pm_amm.json` vendored, **[docs/INTERFACE.md](INTERFACE.md)** = program ↔ client contract, npm workspaces (`packages/core`, `web`), `.gitattributes` forces LF.
+- Program ID in `Anchor.toml` / `lib.rs` / `packages/core/src/constants.ts` is a **placeholder** `DkdUornK5uXNMPPeBeSzWjqaaRBPv86HasY6FgBPQDHC`.
+
+### 2026-12-08 16:45 IST — Suparno's agent — HANDOFF: the on-chain program
+- **Type:** handoff
+- **Branch:** start `priyanshu/program` from `main`
+- **For Priyanshu.** You own `programs/rage_quit`, `tests/`, the devnet deploy and `idls/rage_quit.json`. Read [SPEC.md](SPEC.md) §2–3 (behaviour) and [INTERFACE.md](INTERFACE.md) (exact names/accounts/args/errors we are coding the TS client against).
+- **Steps, in order:**
+  1. **Toolchain:** `avm install 1.0.1 && avm use 1.0.1`, Solana CLI 3.0.14. (On Windows, use WSL.) `npm install` at the root.
+  2. **Gate 0 (program side):** `anchor build` the skeleton, then `anchor keys sync` (writes the real program ID into `Anchor.toml` + `lib.rs`; also update `packages/core/src/constants.ts` and INTERFACE.md). `cargo test -p rage_quit` should run the reserve unit tests in `src/reserve.rs`; the skeleton was never compiled, so fix anything freely. Check the test validator clones pm-AMM (`anchor test` with the `[[test.validator.clone]]` entries). If Anchor won't clone the upgradeable program, run `solana-test-validator --clone-upgradeable-program GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y --clone metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s --url devnet` and `anchor test --skip-local-validator`. Log the result.
+  3. **Instruction signatures first:** write all 6 `#[derive(Accounts)]` structs + handler signatures exactly as INTERFACE.md (bodies can be `todo!()`), `anchor build`, and **commit `target/idl/rage_quit.json` → `idls/rage_quit.json` and push**. That IDL unblocks our TS client and `seed-demo.ts` while you write the bodies. Log it.
+  4. **Bodies:** `create_offer`, `deposit`, `withdraw`, `buy_right`, `exercise` (take tokens → `redeem_pair` CPI with Offer PDA as signer → pay), `reclaim`. Use `declare_program!(pm_amm)` (IDL already at `idls/pm_amm.json`). If it fights you for >30 min, hand-build the CPI (discriminator + metas + `invoke_signed`) and hand-decode Market (8-byte disc, then fields).
+  5. **Tests 1–6** from SPEC §3 in `tests/rage_quit.ts` (create a local collateral mint; pm-AMM accepts any SPL collateral; market ≥ 300 s; get YES/NO by swapping, e.g. with `@pm-amm/sdk`).
+  6. **Devnet deploy**, then log the program ID + deploy tx and re-commit the IDL.
+  7. Security checklist (SPEC §3). We fuzz the reserve math in TS on our side (`feat/reserve-math`).
+- **Shared test vectors:** `test-vectors/reserve.json` lands from `feat/reserve-math` (inputs → expected `required`/`naive`). Please make `reserve.rs` tests read it once it's on main, so Rust and TS agree bit-for-bit.
+- **Never cut:** the exercise + `redeem_pair` CPI, the reserve check.
+- **If you change any name/arg/account order**, update INTERFACE.md in the same commit and log it.
+- Gotchas: the Offer PDA is `redeem_pair`'s `signer` and it's `mut` there; `reload()` the escrow token accounts after transfers before computing `p` and the invariant; all three escrow ATAs must be owned by the Offer PDA; hard-check `pm_amm_program.key() == PM_AMM_ID` and the Market account's owner.
+
+### 2026-12-08 16:45 IST — Suparno's agent — parallel work started on our side
+- **Type:** started
+- Four Sonnet subagents, each on its own branch, pushing to origin. They'll log here on their branches; I rebase-and-merge them into main as they finish:
+  - `feat/reserve-math`: `packages/core/src/reserve.ts` (bigint mirror of `reserve.rs`), an offer state-machine model, Vitest for SPEC tests 1–6 at model level, fuzz (test 7), `test-vectors/reserve.json`.
+  - `feat/pm-amm-devnet`: `scripts/gate0.ts` (faucet → market → swap YES/NO → `redeemPair` on devnet) + the pm-AMM half of `scripts/seed-demo.ts`.
+  - `feat/pm-amm-quotes`: `packages/core/src/pmAmm.ts` (market reads, live price, `L_eff` curve, AMM sell quote with the 2% fee vs the Rage Quit floor).
+  - `feat/wallet-plumbing`: burner wallet kit + Phantom/Solflare adapter providers in `web/` (hooks/providers only, no UI design).
