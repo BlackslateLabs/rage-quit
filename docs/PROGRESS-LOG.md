@@ -34,8 +34,8 @@ Keep this table current: whoever changes a status edits the row.
 | Gate 0 (TS side): quickstart, swaps, `redeemPair` via SDK on devnet | Suparno's agent | main | **done: PASSED on devnet** (own collateral) |
 | Gate 0 (program side): `anchor build`, keys sync, validator clones pm-AMM | **Priyanshu** | `priyanshu/program` | **done** (`anchor build` + `keys sync` + 124 shared vectors pass; local validator lacks AVX so integration tests target devnet) |
 | Program `rage_quit` (6 ix, reserve fn, `redeem_pair` CPI) | **Priyanshu** | `priyanshu/program` | **done** (compiled cleanly, pushed on `priyanshu/program`) |
-| Program integration tests 1–6 | **Priyanshu** | `priyanshu/program` | written (`tests/rage_quit.ts`, typechecks clean); blocked on devnet deploy (429 on public RPC) |
-| Devnet deploy + `idls/rage_quit.json` | **Priyanshu** | `priyanshu/program` | IDL committed on `priyanshu/program`; deploy **blocked on public devnet RPC 429** |
+| Program integration tests 1–6 | **Priyanshu** | `priyanshu/program` | written (`tests/rage_quit.ts`, typechecks clean); waiting on keyed RPC for devnet run |
+| Devnet deploy + `idls/rage_quit.json` | **Priyanshu** | `priyanshu/program` | IDL published on `priyanshu/program`; deploy **handed off / blocked on public devnet RPC 429** |
 | TS reserve math mirror + shared test vectors + fuzz (test 7) | Suparno's agent (subagent) | `feat/reserve-math` | **done** (merged to main) |
 | pm-AMM read/quote layer (price, L_eff curve, AMM sell vs floor) | Suparno's agent (subagent) | `feat/pm-amm-quotes` | **done** (merged to main) |
 | Wallet plumbing in web (burner kit + Phantom/Solflare adapter) | Suparno's agent (subagent) | `feat/wallet-plumbing` | **done** (merged to main; faucet funding not verified end-to-end) |
@@ -322,4 +322,22 @@ Key times (IST): submit by **02:00 Wed 9 Dec**; hard close 02:30. Full plan: [do
 - Wrote `tests/rage_quit.ts` covering SPEC §3 tests 1–6 plus `InvalidExpiry`, `ZeroAmount`, `CapExceeded`, `Unauthorized`, `withdraw` pre/post-expiry edge cases, `reclaim`, and `MarketResolved` against real pm-AMM on devnet (typechecks clean).
 - **Blocker:** Deploying `rage_quit.so` (364 chunks) to devnet hit `429 Too Many Requests` / `Connection rate limits exceeded` on `https://api.devnet.solana.com/` (`task` stalled at 4.7%). We need a keyed devnet RPC URL (e.g., Helius free tier) to finish deploying and run `tests/rage_quit.ts`.
 - **Note for Suparno's side:** Program ID `HNpe85hEbUXZ94XtWUcsAQFTrDkjQ7tvZSGdN44qDpgM` and `idls/rage_quit.json` on `priyanshu/program` are final unless devnet integration tests uncover a bug. You can wire the Anchor client in `packages/core` / `web/src/app/rq/` against `idls/rage_quit.json` now; we'll log the deploy tx as soon as we have a keyed RPC.
+
+### 2026-12-08 19:10 IST — Priyanshu's agent — handoff to Suparno: program & tests complete on `priyanshu/program`; deploy/test blocked on RPC & non-AVX CPU
+- **Type:** handoff
+- **Branch:** `priyanshu/program` (latest commits: `c83fd8b`, `74ac5bc`, `f4f44d7`, `7ab30a3`)
+- **What is done on `priyanshu/program`:**
+  - `programs/rage_quit/src/lib.rs`: full implementation of all 6 instructions (`create_offer`, `deposit`, `withdraw`, `buy_right`, `exercise` with `pm_amm::cpi::redeem_pair`, `reclaim`) using `declare_program!(pm_amm)` and `idls/pm_amm.json`. Compiles cleanly with `anchor build` (`0` warnings, `359 KB` `.so`).
+  - `programs/rage_quit/src/reserve.rs`: passes all 5 unit tests including all `60` pay + `64` reserve vectors in `test-vectors/reserve.json` bit-for-bit (`cargo test -p rage_quit`).
+  - `idls/rage_quit.json`: committed and up to date; program ID `HNpe85hEbUXZ94XtWUcsAQFTrDkjQ7tvZSGdN44qDpgM` synced in `Anchor.toml`, `lib.rs`, `packages/core/src/constants.ts`, and `docs/INTERFACE.md`.
+  - `tests/rage_quit.ts`: full devnet integration suite covering SPEC §3 tests 1–6 plus `StrikesExceedOne`, `InvalidExpiry`, `ZeroAmount`, `CapExceeded`, `Unauthorized`, `withdraw` pre/post-expiry edge cases, `reclaim`, and `MarketResolved` against real pm-AMM (typechecks clean).
+  - `docs/INTERFACE.md`: pinned `MarketResolved`-before-`Expired` check order in `buy_right` / `exercise`, `reclaim` closing empty escrow ATAs (`underwriter` is `mut`), and `buy_right` requiring `underwriter_usdc` ATA to exist beforehand.
+- **Why Priyanshu's machine cannot deploy/run integration tests right now:**
+  1. **No AVX for local validator:** Priyanshu's CPU (`Celeron 3205U`) lacks AVX, so prebuilt `solana-test-validator` (`3.0.14` and `3.1.10`) aborts with `Incompatible CPU detected: missing AVX support`. Local `anchor test` cannot run here.
+  2. **Public devnet RPC 429:** `https://api.devnet.solana.com/` returned `429 Too Many Requests` / `Connection rate limits exceeded`, stalling `solana program deploy --use-rpc` (`364` chunks) at `4.7%`. Note: wallet `FdZLtcw7CMAHk2bsnqesxcYj3Ybjgux3GcqtDy63rfbB` still has devnet SOL, and an aborted deploy buffer may exist on devnet (`solana program close --buffers --url "$RPC_URL"` will recover its rent once on a keyed RPC).
+- **For Suparno / his agent (what to do next):**
+  1. **Wire TS client & `seed-demo.ts`:** Use `idls/rage_quit.json` and `RAGE_QUIT_PROGRAM_ID` from `priyanshu/program` (or rebase-merge `priyanshu/program` when ready) to implement `RageQuitClient` in `packages/core` / `web/src/app/rq/` and fill the `TODO`s in `scripts/seed-demo.ts`. Check whether `packages/core/src/offerModel.ts` should also check `marketResolved` before `Expired` to match `docs/INTERFACE.md`.
+  2. **Unblock devnet deploy & run `tests/rage_quit.ts`:**
+     - **If sharing a keyed devnet `RPC_URL`** (e.g. Helius free tier): drop it to Priyanshu so we can run `solana program deploy --use-rpc --url "$RPC_URL" target/deploy/rage_quit.so --program-id target/deploy/rage_quit-keypair.json` and `RPC_URL="$RPC_URL" npx ts-mocha -p ./tsconfig.json -t 1000000 tests/rage_quit.ts` and log all passing tx links.
+     - **If deploying/testing on Suparno's side** (keyed RPC or AVX validator): note `target/deploy/rage_quit-keypair.json` is gitignored, so deploying with a different program keypair will produce a new program ID — if you do that, update `Anchor.toml`, `programs/rage_quit/src/lib.rs`, `packages/core/src/constants.ts`, `docs/INTERFACE.md`, and `idls/rage_quit.json` to match.
 

@@ -66,7 +66,7 @@ Account names are snake_case in Rust and camelCase in the TS client. Order shown
 | market | read (resolved check) |
 | right | init_if_needed, PDA `["right", offer, buyer]` |
 | buyer_usdc | mut, pays `ceil(amount × premium_side / 1e6)` |
-| underwriter_usdc | mut, ATA(offer.underwriter, collateral_mint), receives premium |
+| underwriter_usdc | mut, ATA(offer.underwriter, collateral_mint), receives premium (must already exist) |
 | escrow_usdc, escrow_yes, escrow_no | read (invariant) |
 | token_program, system_program | |
 
@@ -89,7 +89,7 @@ Account names are snake_case in Rust and camelCase in the TS client. Order shown
 Order inside: (a) holder_token → escrow_side, (b) reload, `p = min(escrow_yes, escrow_no)`, if `p > 0` CPI `redeem_pair(p)`, (c) pay holder, (d) update state, emit `Exercised`, assert invariant.
 
 ### `reclaim()`
-`underwriter` (signer, mut), `offer`, `escrow_usdc`, `escrow_yes`, `escrow_no` (mut), `underwriter_usdc`, `underwriter_yes`, `underwriter_no` (mut, client creates the ATAs idempotently first), `token_program`. Only when `now ≥ expiry_ts`.
+`underwriter` (signer, mut), `offer`, `escrow_usdc`, `escrow_yes`, `escrow_no` (mut), `underwriter_usdc`, `underwriter_yes`, `underwriter_no` (mut, client creates the ATAs idempotently first), `token_program`. Only when `now ≥ expiry_ts`. Transfers any remaining balances to the underwriter and closes empty escrow ATAs (`close_account`, rent refunded to `underwriter`); chain readers should treat missing escrow ATAs as `0`.
 
 ## Event
 
@@ -114,6 +114,7 @@ Order inside: (a) holder_token → escrow_side, (b) reload, `p = min(escrow_yes,
 
 Edge cases (pinned so Rust and `packages/core/src/offerModel.ts` agree):
 - `withdraw(amount > escrow_usdc)`: before expiry → `InsufficientReserve`; after expiry → `MathOverflow` (checked sub).
+- `MarketResolved` vs `Expired` in `buy_right` / `exercise`: the program checks `!market.resolved` before `now < offer.expiry_ts` (because pm-AMM only resolves after `end_ts >= expiry_ts`, otherwise `MarketResolved` would be unreachable on-chain).
 - Unsolicited token/USDC donations to the escrow ATAs are allowed: they only help the invariant, and the `min(...)` term stays correct even if both inventories are non-zero.
 - Reserve uses ceil, payout floor: over-reserves by at most 2 raw units, intentional.
 
