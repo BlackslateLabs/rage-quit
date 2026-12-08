@@ -51,7 +51,9 @@ npx tsx scripts/resolve-market.ts <marketPda> yes --wait
 export RQ_KEYS_DIR=D:/Programming/rage-quit/.keys RQ_COLLATERAL=own
 
 # Judge market: long-lived (end 20 Dec 2026 00:00 UTC), deep pool, big caps, YES inventory seeded in the escrow.
-npx tsx scripts/seed-demo.ts --end-ts 2026-12-20T00:00:00Z --liquidity 30000 --rights 1000   --seed-yes-exercise 10000 --offer-caps 50000 --deposit 12000 --expiry-buffer 3600   --name "Will SOL close above \$150 on 20 Dec 2026?" --out .keys/judge-latest.json --publish-demo
+npx tsx scripts/seed-demo.ts --end-ts 2026-12-20T00:00:00Z --liquidity 30000 --rights 1000 \
+  --seed-yes-exercise 10000 --offer-caps 50000 --deposit 12000 --expiry-buffer 3600 \
+  --name "Will SOL close above \$150 on 20 Dec 2026?" --out .keys/judge-latest.json --publish-demo
 
 # Video market: fresh 30-minute market for screen recording (the default run: NO rights bought, not exercised).
 npx tsx scripts/seed-demo.ts --duration 1800 --out .keys/video-latest.json
