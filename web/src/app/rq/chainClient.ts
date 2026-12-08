@@ -49,7 +49,7 @@ import {
   type TxResult,
 } from './types'
 
-const POLL_MS = 5000
+const POLL_MS = 8000
 const nowSec = () => Math.floor(Date.now() / 1000)
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const DUMMY_BLOCKHASH = '11111111111111111111111111111111'
