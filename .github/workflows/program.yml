@@ -80,20 +80,19 @@ jobs:
               sys.exit(1)
           PY
 
-      - name: Build other SBPF arch variants (diagnostic, which arch does the cluster accept?)
-        continue-on-error: true
+      # Devnet (Agave 4.x) rejects SBPFv0/v1/v2 uploads ("Detected sbpf_version required by the
+      # executable which are not enabled"), so the deployable binary is SBPFv3. platform-tools v1.58
+      # ships the sbpfv3 target (v1.51 from solana 3.0.14 does not); the solana CLI 3.0.14 itself is
+      # only used for the build driver. The v0 build above is kept for reference.
+      - name: Build deployable SBPFv3 binary
         run: |
           mkdir -p target/arch
           cp target/deploy/rage_quit.so target/arch/rage_quit-v0.so
-          for tv in v1.54 v1.58; do
-            cargo build-sbf --manifest-path programs/rage_quit/Cargo.toml --arch v3 --tools-version $tv || continue
-            cp target/deploy/rage_quit.so target/arch/rage_quit-v3-tools-$tv.so
-          done
-          cp target/arch/rage_quit-v0.so target/deploy/rage_quit.so
-          sha256sum target/arch/*.so
+          cargo build-sbf --manifest-path programs/rage_quit/Cargo.toml --arch v3 --tools-version v1.58
+          od -A d -t x1 -j 48 -N 4 target/deploy/rage_quit.so   # e_flags: 03 00 00 00 = SBPFv3
 
       - name: Fingerprint
-        run: sha256sum target/deploy/rage_quit.so | tee target/deploy/rage_quit.so.sha256
+        run: sha256sum target/deploy/rage_quit.so target/arch/rage_quit-v0.so | tee target/deploy/rage_quit.so.sha256
 
       - uses: actions/upload-artifact@v4
         with:
