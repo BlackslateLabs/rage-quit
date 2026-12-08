@@ -31,7 +31,7 @@ Keep this table current: whoever changes a status edits the row.
 | Area | Owner | Branch | Status |
 |---|---|---|---|
 | Repo setup: Anchor workspace, program skeleton, npm workspaces, core pkg, web scaffold | Suparno's agent | main | **done** |
-| Gate 0 (TS side): quickstart, swaps, `redeemPair` via SDK on devnet | Suparno's agent (subagent) | `feat/pm-amm-devnet` | in progress |
+| Gate 0 (TS side): quickstart, swaps, `redeemPair` via SDK on devnet | Suparno's agent (subagent) | `feat/pm-amm-devnet` | **scripts done, NOT RUN: blocked on devnet SOL for the builder (see log)** |
 | Gate 0 (program side): `anchor build`, keys sync, validator clones pm-AMM | **Priyanshu** | `priyanshu/program` | todo |
 | Program `rage_quit` (6 ix, reserve fn, `redeem_pair` CPI) | **Priyanshu** | `priyanshu/program` | todo |
 | Program integration tests 1–6 | **Priyanshu** | `priyanshu/program` | todo |
@@ -39,7 +39,7 @@ Keep this table current: whoever changes a status edits the row.
 | TS reserve math mirror + shared test vectors + fuzz (test 7) | Suparno's agent (subagent) | `feat/reserve-math` | **done** (merged to main) |
 | pm-AMM read/quote layer (price, L_eff curve, AMM sell vs floor) | Suparno's agent (subagent) | `feat/pm-amm-quotes` | **done** (merged to main) |
 | Wallet plumbing in web (burner kit + Phantom/Solflare adapter) | Suparno's agent (subagent) | `feat/wallet-plumbing` | **done** (merged to main; faucet funding not verified end-to-end) |
-| `scripts/seed-demo.ts`: pm-AMM half (market, holders, swaps) | Suparno's agent (subagent) | `feat/pm-amm-devnet` | in progress |
+| `scripts/seed-demo.ts`: pm-AMM half (market, holders, swaps) | Suparno's agent (subagent) | `feat/pm-amm-devnet` | code merged to main, not yet run (blocked on devnet SOL) |
 | `scripts/seed-demo.ts`: rage_quit half (offer, deposit, buy rights) | Suparno's agent | — | blocked on IDL |
 | TS client for `rage_quit` (`packages/core`) | Suparno's agent | — | blocked on IDL |
 | Frontend UI (market page, underwriter dashboard, landing) | **Suparno** | — | waiting: design is agreed with Suparno before building |
@@ -188,3 +188,47 @@ Key times (IST): submit by **02:00 Wed 9 Dec**; hard close 02:30. Full plan: [do
   6. After a full two-sided round trip the escrow ends at deposit + $200 for 0.40/0.40 (matches SPEC); premiums go straight to the underwriter and never enter the escrow (model: `flows.premiumsToUnderwriter`).
 - **For Priyanshu:** `test-vectors/reserve.json` is on branch `feat/reserve-math` (will be on main after merge). Shape: `{ "version": 1, "pay": [{a,k,floor,ceil}], "reserve": [{name,out_yes,out_no,inv_yes,inv_no,k_yes,k_no,required,naive}] }`, **every integer is a decimal string** (parse as `u64`; all values fit u64 and every case is non-overflowing, so every Rust function should return `Some`). 60 pay cases + 64 reserve cases (spec worked example, zeros, one-sided, post-exercise inventories, k sum exactly 1e6, 333_333 strikes, rounding at 1–7 raw units, ~1e15 and u64-max edges). Suggested Rust test: `serde_json` (dev-dependency) with `Vec<PayVec>` where fields are `String`, then `assert_eq!(pay_floor(a,k), Some(floor))` etc. via `include_str!("../../../test-vectors/reserve.json")` (path from `programs/rage_quit/src/reserve.rs`). Regenerate with `npx tsx packages/core/scripts/gen-vectors.ts`; a Vitest asserts the checked-in file is exactly the generator output. If the Rust side disagrees on any case, that is a real mismatch: tell us before changing either side.
 - **For the TS client / frontend:** `OfferModel.clone().buyRight/exercise/withdraw(...)` gives an exact preview of what the program would do (and the error name it would throw). `capitalSavedPct(model.required, model.naive)` feeds the "capital saved" bar.
+
+### 2026-12-08 17:00 IST — Suparno's agent (pm-amm-devnet subagent) — BLOCKER: no devnet SOL, pm-AMM faucet globally capped
+- **Type:** blocker
+- **Branch:** feat/pm-amm-devnet
+- `POST https://pm-amm-devnet.vercel.app/api/faucet` for the builder wallet returned `429 {"error":"The faucet hit its daily cap — try again in 7 h"}` with `Retry-After: 24665` (about 6.9 h; ~23:40 IST). This is a **global daily cap**, not the per-wallet 1/hour limit, so it hits every wallet and every teammate. It also means there is no mUSDC and no SOL from that source until then.
+- The public devnet airdrop is closed: `requestAirdrop` on `api.devnet.solana.com` returns `410 "The RPC faucet is closed on this cluster. Request test SOL at https://faucet.solana.com"`. faucet.solana.com's API says `GitHub authentication is required`, so an agent cannot use it. Helius/Ankr devnet RPCs need API keys.
+- Builder pubkey: `4xcZGbMeTH75JWHPdFjsCnuuaNFBsbUxwjpLerveHJSU` (key in `D:/Programming/rage-quit/.keys/builder.json`, not committed). **Needs a human:** request ~3-5 devnet SOL for it at https://faucet.solana.com (GitHub login). Then `RQ_KEYS_DIR=D:/Programming/rage-quit/.keys RQ_COLLATERAL=own npx tsx scripts/gate0.ts` (and `seed-demo.ts`) will run without the pm-AMM faucet: the builder transfers SOL to the other wallets and mints our own mock-USDC.
+- mUSDC mint authority is `EftrgEw3B744jSihxjrWcX7pW7Y6WTxBJw7RhrGbU2vi` (not ours), so we cannot mint mUSDC ourselves.
+- **Decision (mine, flag if you disagree):** added `RQ_COLLATERAL=own` mode to `scripts/lib/devnet.ts`. pm-AMM takes any SPL collateral (`CreateMarketInput.collateralMint`; SPEC section 3 already relies on this for tests), so the demo market can use our own 6-dp mint with unlimited funds. Trade-off: the pm-AMM reference app's burner wallets hold mUSDC, so judges can only trade a market in our own collateral through our frontend, which needs its own faucet (one tiny mint-authority endpoint or a pre-funded burner). For a long-lived judge market on mUSDC, wait for the faucet reset. Not yet verified on-chain that pm-AMM `swap` works with a non-mUSDC mint (the DAO fee ATA for a custom mint has to exist); that is one of the things gate0 in `own` mode will show.
+- **Next / for Suparno:** send SOL to the builder (above). Everything else is ready to run.
+
+### 2026-12-08 17:05 IST — Suparno's agent (pm-amm-devnet subagent) — scripts written (not run on-chain yet)
+- **Type:** done
+- **Branch:** feat/pm-amm-devnet
+- Added under `scripts/`: `lib/devnet.ts` (connection, keys in `RQ_KEYS_DIR`, faucet with 429/Retry-After handling, own-collateral mode, `pmAmmClientFor`, balances, links, argv), `lib/ammQuote.ts`, `gate0.ts`, `slippage-probe.ts`, `seed-demo.ts` (pm-AMM half; `rage_quit` half = marked TODO functions with INTERFACE.md args, no fake code), `resolve-market.ts`, `README.md`, `tsconfig.json` (`npx tsc -p scripts` typechecks clean). **Gate 0 itself (createMarket / swaps / redeemPair tx links) is not run yet: see the blocker above.** Read-only parts did run against devnet.
+- **tsx + CJS works:** `npx tsx scripts/...` resolves `@pm-amm/sdk` to its CJS build because the root package.json has no `"type":"module"`. Importing `@rage-quit/core` (TS source via the npm workspace symlink) works too. Do not add `"type":"module"` at the root. The only noise is `bigint: Failed to load bindings, pure JS will be used` from a transitive dep (harmless). The root `tsconfig.json` uses `moduleResolution: node`, which cannot resolve `@pm-amm/sdk/math` types, hence `scripts/tsconfig.json` (bundler resolution, typecheck only).
+- **SDK facts / surprises:**
+  - `fetchAllMarkets(443)` returned **15,937 accounts** on devnet (mostly other people's/test markets, many expired); the `MarketAccount` type now also has `unclaimedExcessYes/No` (newer than SPEC section 1's field list). Always filter on `endTs > now && !resolved` and on `collateralMint` (we also saw non-mUSDC collateral markets in the census).
+  - `estimateSwapOutput(x, y, L, amountIn, side)` only models BUYING (USDC in, tokens out). There is no sell estimator in the SDK. `lib/ammQuote.ts` has a closed form for sells: with `z = (y-x)/L`, selling `s` YES gives `z' = z - s/L` and gross USDC `u = y - y(z')` where `y(z) = L(z*Phi(z)+phi(z))`; selling NO is symmetric (`z' = z + s/L`, `u = x - x(z')`). Fee 2% off `u`. Max USDC from selling YES is the NO reserve `y`. This is unverified against the chain until gate0 step [5] runs (it sells the leftover side and prints on-chain vs quoted).
+  - Time projection used in the probe: at constant price the reserves scale linearly with `L_eff`, so depth halves each time time-left quarters. `L_eff = L0*sqrt(T-t)` verified against real markets' `lZero`.
+- **For the quotes agent (feat/pm-amm-quotes):** the sell formula above may save you time; compare with your version.
+
+### 2026-12-08 17:10 IST — Suparno's agent (pm-amm-devnet subagent) — slippage numbers for the video hook (model quotes, `scripts/slippage-probe.ts`)
+- **Type:** finding
+- **Branch:** feat/pm-amm-devnet
+- Net USDC for selling N YES into the pm-AMM (after the 2% fee), YES price 50%, vs the Rage Quit floor (40c => $40 / $200 / $400). Pool created with a 3,600 s duration; "slip" = price impact only.
+  - **$500 pool** (the recommended demo pool): from the $1000 row scaled by 0.5, at 60 s left selling 1,000 YES returns about $63 (6c a token). See the probe for the exact table.
+  - **$1,000 pool**: 3,600 s left: sell 100 / 500 / 1000 YES => $48.22 / $225.57 / $413.03 (1.6% / 7.9% / 15.7% slip). At 900 s left: $47.44 / $206.52 / $341.80. At 300 s: $46.30 / $180.03 / $255.85. **At 60 s left: $43.01 / $118.14 / $126.43** (12% / 52% / 74% slip, 12.6c avg for the 1,000). At 10 s: $34.87 / $51.65 / $51.65. Depth (max USDC out) falls from $1,000 to $129 at 60 s.
+  - **$200 pool**: at 60 s left, 100 / 500 / 1000 => $23.63 / $25.30 / $25.30.
+  - **$50 pool**: at 60 s left, 100 YES => $6.33.
+- Real devnet markets (read live; projected to 900/300/60 s left holding price constant): `BTC > $47,000 ... 12h` (79% YES, 9,643 s left now): sell 1,000 YES => $457 at 900 s left, $288 at 300 s, **$129 at 60 s**, $53 at 10 s (13c avg at 60 s). `ETH > $1,430 ... 24h` (65% YES): sell 1,000 YES => $272 at 900 s, $161 at 300 s, **$72 at 60 s**. So the problem is real on live markets, not just in our model: the same 1,000 YES that sells for ~$450 with 15 minutes left gets ~$130 with one minute left.
+- Hook line candidate: "1,000 YES at 79c. With 15 min left the AMM pays you $457. With one minute left: $129. Rage Quit pays $400 whenever you want."
+
+### 2026-12-08 17:15 IST — Suparno's agent (pm-amm-devnet subagent) — demo-size recommendation
+- **Type:** decision
+- **Branch:** feat/pm-amm-devnet
+- Constraint: each wallet gets 1,000 mUSDC per faucet claim (and the faucet is currently capped, see blocker). SPEC wants 1,000 YES + 1,000 NO rights at 40c on a small pool. Numbers from `slippage-probe.ts --sizing` (fresh pool, 50%, x=y=deposit, 2% fee, premium 4c/token):
+  - Pool $50: 1,000 YES costs $969 (price goes to 100%): not feasible. Pool $100: 1,000 YES $918 (+$40 premium = $958): barely fits one claim.
+  - Pool $200: A pays $821 + $40, B then pays $200 for 1,000 NO: fits but A's YES average is 82c and price ends at 98%.
+  - **Pool $500: A (YES) $665 + $40 premium = $705; B (NO, bought after A) $356 + $40 = $396. Both fit in one faucet claim.** YES averages 66c, price 50% -> 79% after A, back to 50% after B.
+  - Pool $1,000: A $590 + $40, B $430 + $40. Pool $5,000: ~$526 / $494 (near 50c, little slippage on entry).
+  - Underwriter: 1,000/1,000 at 40c needs a $400 reserve (SPEC section 2 example) plus a little SOL: one claim is plenty.
+- **Recommendation:** keep the full-size story (1,000 + 1,000 rights, $400 reserve vs $800 naive) with `--liquidity 500 --rights 1000 --duration 3600` (these are the `seed-demo.ts` defaults). A $500 pool is small enough that slippage near expiry is brutal (about $63 for 1,000 YES at 60 s left, vs a $400 floor) and each holder fits in one faucet claim. Builder needs ~$520 of collateral. If we run out of faucet quota/time, the scaled-down fallback `--liquidity 50 --rights 100` (reserve $40, premium $4, holder cost about $70) also works and still shows ~$6 vs $40 at 60 s. With `RQ_COLLATERAL=own` none of this is constrained and `--rights 1000 --liquidity 500` is just as easy.
+- Caveat: the sizing assumes initial reserves x=y=deposit at 50%. To be confirmed by gate0's printed reserves after `createMarket`.
