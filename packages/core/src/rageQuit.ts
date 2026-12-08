@@ -451,9 +451,21 @@ export function rageQuitErrorFromNumber(n: number): RageQuitErrorCode | null {
 
 /** Pull logs out of web3.js SendTransactionError / Anchor errors / simulation results. */
 export function errorLogs(e: unknown): string[] {
-  const x = e as { logs?: unknown; transactionLogs?: unknown; simulationResponse?: { logs?: unknown } } | null;
+  const x = e as { logs?: unknown; transactionLogs?: unknown; simulationResponse?: { logs?: unknown }; message?: unknown } | null;
   for (const c of [x?.logs, x?.transactionLogs, x?.simulationResponse?.logs]) {
     if (Array.isArray(c)) return c.map(String);
+  }
+  // web3.js SendTransactionError embeds "Logs: [ ... ]" in its message.
+  if (typeof x?.message === "string") {
+    const m = /Logs:\s*(\[[\s\S]*\])/.exec(x.message);
+    if (m) {
+      try {
+        const arr = JSON.parse(m[1]);
+        if (Array.isArray(arr)) return arr.map(String);
+      } catch {
+        /* fall through */
+      }
+    }
   }
   return [];
 }

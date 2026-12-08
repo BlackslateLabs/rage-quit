@@ -15,6 +15,10 @@ const WORDS: Record<string, { title: string; body: string }> = {
   InvalidExpiry: { title: 'Bad expiry', body: "The offer's expiry is outside the market's lifetime." },
   ZeroAmount: { title: 'Enter an amount', body: 'The amount has to be above zero.' },
   WalletNotReady: { title: 'Wallet not ready', body: 'The wallet is still loading. Give it a second, or connect Phantom, then try again.' },
+  UserRejected: { title: 'Signature rejected', body: 'You rejected the request in your wallet, so nothing was sent.' },
+  InsufficientSol: { title: 'Out of SOL', body: 'This wallet has no devnet SOL for network fees. Use the faucet in the wallet menu, then try again.' },
+  InsufficientFunds: { title: 'Not enough tokens', body: "This wallet doesn't hold enough of that token. Fund it from the wallet menu, or buy YES/NO on pm-AMM in step 1 first." },
+  AccountMissing: { title: 'Token account missing', body: "A token account this action needs doesn't exist yet. Fund the wallet from the wallet menu and try again." },
 }
 
 export function humanError(e: unknown): { title: string; body: string } {

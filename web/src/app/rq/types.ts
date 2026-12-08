@@ -80,7 +80,7 @@ export interface CreateOfferArgs {
 
 /** Errors thrown by every client method. `code` is the program error name when there is one. */
 export class RageQuitClientError extends Error {
-  readonly code: RageQuitErrorCode | 'WalletNotReady' | 'Unknown'
+  readonly code: RageQuitErrorCode | 'WalletNotReady' | 'UserRejected' | 'InsufficientSol' | 'InsufficientFunds' | 'AccountMissing' | 'Unknown'
   constructor(code: RageQuitClientError['code'], message: string) {
     super(message)
     this.name = 'RageQuitClientError'
