@@ -42,7 +42,7 @@ Keep this table current: whoever changes a status edits the row.
 | Wallet plumbing in web (burner kit + Phantom/Solflare adapter) | Suparno's agent (subagent) | `feat/wallet-plumbing` | **done** (merged to main; faucet funding not verified end-to-end) |
 | `scripts/seed-demo.ts`: pm-AMM half (market, holders, swaps) | Suparno's agent (subagent) | `feat/pm-amm-devnet` | **done** (run on devnet) |
 | `scripts/seed-demo.ts`: rage_quit half (offer, deposit, buy rights) | Suparno's agent (seed+faucet) | `feat/seed-and-faucet` → main | **done** (run on devnet) |
-| TS client for `rage_quit` (`packages/core`) + web chain client | Suparno's agent (Sonnet, chain client) | `feat/chain-client` | in progress |
+| TS client for `rage_quit` (`packages/core/src/rageQuit.ts`) + web `ChainRageQuitClient` + real-position flow | Suparno's agent (Sonnet, chain client) | `feat/chain-client` | **code done** (unit tests, tsc, build, lint green); live devnet smoke waits for the program deploy |
 | Frontend: landing ("Containment" design) | **Suparno** (built by Suparno's agent) | `feat/landing` → main | **done** |
 | Frontend: app foundation (client contract, mock client, layout, wallet button, toasts) | Suparno's agent | main | **done** |
 | Frontend: market page (`/market`) | Suparno's agent (Sonnet subagent) | `feat/market-page` → main | **done** (mock client until the IDL lands) |
@@ -385,3 +385,12 @@ Key times (IST): submit by **02:00 Wed 9 Dec**; hard close 02:30. Full plan: [do
 - **Next / for chain-client and seed agents:** `RAGE_QUIT_PROGRAM_ID` is live; use `idls/rage_quit.json`. Public RPC rate-limits hard (429s), so pass a keyed `RPC_URL` if you have one. The own-collateral mint remains available for seeding.
 - **For Priyanshu:** nothing to do on deploy; program is live under the new ID.
 
+### 2026-12-08 20:20 IST — Suparno's agent (Sonnet, chain client) — on-chain RageQuitClient built, live test waits on the deploy
+- **Type:** done + handoff
+- **Branch:** `feat/chain-client`
+- **`packages/core/src/rageQuit.ts`** (one export line in `index.ts`): PDAs, decoders, `listOffers` (`getProgramAccounts`, discriminator + `market` memcmp at offset 40, computed from the IDL), escrow balance reads (missing ATA = 0), `offerReserveView`, builders for all 6 instructions, `decodeProgramError` (6000-6011 -> names; pm-AMM errors inside `redeem_pair` are flagged, not mislabelled). IDL copied to `packages/core/src/idl/rage_quit.json`; a vitest fails if it drifts from `idls/rage_quit.json`. 104 core tests pass (15 new).
+- **`web/src/app/rq/chainClient.ts`**: `ChainRageQuitClient` (`mode: 'chain'`). Random u64 nonce; optional first deposit in the same tx (falls back to two txs); `buy_right` creates the underwriter's USDC ATA idempotently; `exercise` creates the holder's ATAs and reads the `Exercised` event for `paid` / `pairsRedeemed` / `escrowUsdcAfter`; every tx is simulated unsigned first (program rejections show with no wallet popup; CU limit = 1.4x simulated); polls the market's offers every 8 s so other people's activity shows up. Errors map to `RageQuitClientError` codes (program names, `UserRejected`, `InsufficientSol`, `InsufficientFunds`, `AccountMissing`).
+- **Provider**: chain client when `demo.source === 'devnet'` (VITE_DEMO_MARKET set and fetched) and the program account is executable; else the mock on the synthetic market. Override: `VITE_RQ_MODE=mock|chain` or `?mock` / `?chain` in the URL. `seedDemo` only runs for the mock. Chain mode shows a LIVE ON DEVNET strip instead of the SIMULATED banner.
+- **Market page, chain mode**: if the wallet holds fewer YES/NO than the position, a "BUY N YES ON PM-AMM" action (quote-sized, +1% headroom, uses the market's own collateral mint via `client.send.swap`); RAGE QUIT is capped by the wallet's real token balance; default position is 100 tokens.
+- **Finding:** Anchor's `program.coder.accounts` is keyed by camelCase (`offer`, `right`), not the IDL's `Offer`. No change to INTERFACE.md beyond a short TS-client note.
+- **Risk:** the public devnet RPC returns 429 under polling; set `VITE_RPC_URL` to a keyed endpoint for the judged deployment.
