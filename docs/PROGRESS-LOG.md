@@ -42,7 +42,8 @@ Keep this table current: whoever changes a status edits the row.
 | `scripts/seed-demo.ts`: pm-AMM half (market, holders, swaps) | Suparno's agent (subagent) | `feat/pm-amm-devnet` | code merged to main, not yet run (blocked on devnet SOL) |
 | `scripts/seed-demo.ts`: rage_quit half (offer, deposit, buy rights) | Suparno's agent | — | blocked on IDL |
 | TS client for `rage_quit` (`packages/core`) | Suparno's agent | — | blocked on IDL |
-| Frontend UI (market page, underwriter dashboard, landing) | **Suparno** | — | waiting: design is agreed with Suparno before building |
+| Frontend: landing ("Containment" design) | **Suparno** (built by his agent) | `feat/landing` → main | **done** |
+| Frontend: market page + underwriter dashboard | **Suparno** | — | todo: design to agree with Suparno first (same visual language) |
 | Vercel deploy + long-lived judge market | Suparno | — | todo |
 | README, video, submission | both | — | todo |
 
@@ -252,3 +253,14 @@ Key times (IST): submit by **02:00 Wed 9 Dec**; hard close 02:30. Full plan: [do
 - **Quote mismatch to fix:** selling 7.672866 NO got 3.893667 on-chain vs `scripts/lib/ammQuote.ts` net 4.129379 (−6.05%). The scripts' closed form doesn't accrue reserves; the canonical `quoteSell` in `packages/core/src/pmAmm.ts` does. Next: verify core `quoteSell` against a `simulateTransaction` of a real sell, then delete `scripts/lib/ammQuote.ts`.
 - Public devnet RPC returned several `429 Too Many Requests` during the run (web3.js retried). We want a keyed RPC (e.g. Helius free tier) for the demo and for judges (`RPC_URL` / `VITE_RPC_URL`).
 - Census: 15,961 market accounts, 2,129 active, **only 1 active market uses mUSDC**.
+
+### 2026-12-08 18:01 IST — Suparno's agent — landing page built in `web/` ("Containment" design)
+- **Type:** done + decision
+- **Branch:** feat/landing (rebase-merged to main)
+- Suparno picked the design from three artifact concepts: "Containment" = Meltdown's lava vat + Emergency Exit's hazard yellow/black and fonts (Saira Stencil One / Archivo / IBM Plex Mono). Theme tokens live in `web/src/index.css` (`@theme`: `hazard`, `alarm`, `concrete`, `pit`, `lava`, …); reuse them for the app screens.
+- Sections (`web/src/landing/`): hero vat (metaball lava canvas whose level tracks what the AMM pays, wordmark standing on a steel "FLOOR 40¢" beam, gauge strip with a status lamp), "what it is", melt chart with a draggable clock, evacuation floor plan (YES + NO runners → escrow → `redeem_pair` → $1 ingot), reserve inspection report ($400 vs $800), break-glass `exercise` demo with a scripted tx log, site rules, footer.
+- **Numbers are a worked example, labelled as such:** the melt curve is `slippage-probe.ts` against the real devnet "BTC > $47,000" market (79% YES): 1,000 YES pays $457 / $288 / $129 / $53 at 15:00 / 5:00 / 1:00 / 0:10 left, interpolated in √t. The hero says "REPLAY · REAL DEVNET RESERVES", not "live". The break-glass log is scripted, not a real tx. Live numbers go on the market page.
+- Routing: tiny pathname router (`web/src/router.tsx`); `/` is the landing, `/market` and `/underwrite` load a lazy `AppShell` that owns `RqWalletProvider` + the Buffer polyfill, so the landing ships 80 kB gz instead of ~360 kB. `web/vercel.json` rewrites deep links. `/market` and `/underwrite` are "under construction" placeholders for now; `?debug` still shows the wallet debug panel there.
+- Checked at 1440 px and 390 px (headless Edge screenshots); reduced-motion freezes the lava at 1:00 left and stops the SMIL runners; the lava pauses offscreen.
+- **Next:** pitch the market page + underwriter dashboard layouts to Suparno (same visual language), then build them on the real pm-AMM quote layer; wire `exercise` once `idls/rage_quit.json` lands.
+
