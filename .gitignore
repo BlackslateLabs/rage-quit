@@ -1,0 +1,28 @@
+# Rust / Anchor
+target/
+**/*.rs.bk
+.anchor/
+test-ledger/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+
+# Env & secrets: never commit keypairs or env files
+.env
+.env.*
+!.env.example
+*-keypair.json
+keys/
+wallets/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+*.log
