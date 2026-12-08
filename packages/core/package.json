@@ -1,0 +1,24 @@
+{
+  "name": "@rage-quit/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rage Quit shared TS: reserve math, pm-AMM quotes, rage_quit program client",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anchor-lang/core": "^1.0.1",
+    "@pm-amm/sdk": "^0.2.0",
+    "@solana/spl-token": "^0.4.14",
+    "@solana/web3.js": "^1.98.4",
+    "bn.js": "^5.2.1"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "vitest": "^3.2.4"
+  }
+}
