@@ -86,7 +86,7 @@ jobs:
           mkdir -p target/arch
           cp target/deploy/rage_quit.so target/arch/rage_quit-v0.so
           for tv in v1.54 v1.58; do
-            anchor build --ignore-keys --no-idl -- --arch v3 --tools-version $tv || continue
+            cargo build-sbf --manifest-path programs/rage_quit/Cargo.toml --arch v3 --tools-version $tv || continue
             cp target/deploy/rage_quit.so target/arch/rage_quit-v3-tools-$tv.so
           done
           cp target/arch/rage_quit-v0.so target/deploy/rage_quit.so
