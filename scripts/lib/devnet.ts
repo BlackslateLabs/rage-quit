@@ -202,9 +202,13 @@ export function collateralMint(): PublicKey {
   return isOwnCollateral() ? loadOrCreateKeypair("own-collateral-mint").publicKey : DEVNET_USDC_MINT;
 }
 
-export function pmAmmClientFor(kp: Keypair, conn: Connection = getConnection()): PmAmmClient {
+export function pmAmmClientFor(
+  kp: Keypair,
+  conn: Connection = getConnection(),
+  mint: PublicKey = collateralMint(),
+): PmAmmClient {
   const provider = new AnchorProvider(conn, new Wallet(kp), { commitment: "confirmed" });
-  return PmAmmClient.fromProvider(provider, PM_AMM_PROGRAM_ID, collateralMint());
+  return PmAmmClient.fromProvider(provider, PM_AMM_PROGRAM_ID, mint);
 }
 
 export function readOnlyClient(conn: Connection = getConnection(), mint: PublicKey = DEVNET_USDC_MINT): PmAmmClient {

@@ -12,7 +12,7 @@
  */
 import { phiInv } from "@pm-amm/sdk/math";
 import { PublicKey } from "@solana/web3.js";
-import { quoteBuy, quoteSell } from "./lib/ammQuote";
+import { costToBuy, quoteBuy, quoteSell } from "./lib/ammQuote";
 import { capitalPhi, phi } from "@pm-amm/sdk/math";
 import {
   USDC,
@@ -62,21 +62,6 @@ function sellTable(p: Pool, timesLeft: number[]) {
       `    ${String(t).padStart(5)}s left | L_eff ${L.toFixed(0).padStart(11)} | NO-reserve (max out) ${money(depth).padStart(10)} | ${cells.join(" | ")}`,
     );
   }
-}
-
-/** Binary-search the USDC (raw) needed to end with `tokens` of `side`, sequentially on reserves (x,y). */
-function costToBuy(x: number, y: number, L: number, tokens: number, side: "yes" | "no") {
-  let lo = 0;
-  let hi = tokens * 20; // generous cap
-  for (let i = 0; i < 80; i++) {
-    const mid = (lo + hi) / 2;
-    const got = quoteBuy(x, y, L, mid, side).tokens;
-    if (got < tokens) lo = mid;
-    else hi = mid;
-  }
-  const usdc = hi;
-  const ok = quoteBuy(x, y, L, usdc, side).tokens >= tokens * 0.999;
-  return { usdc, ok };
 }
 
 /** Demo-size feasibility: cost to acquire N YES (holder A) and N NO (holder B) from a fresh pool of deposit D. */

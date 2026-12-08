@@ -66,3 +66,18 @@ export function quoteBuy(x: number, y: number, lEff: number, usdcIn: number, sid
 }
 
 export { priceFromReserves };
+
+/**
+ * Raw USDC input needed to end up with `tokens` (raw) of `side` from a pool in state (x, y, L_eff),
+ * fee-aware (2% off the input). Bisection on quoteBuy. `ok` is false if the pool can't deliver that many.
+ */
+export function costToBuy(x: number, y: number, lEff: number, tokens: number, side: "yes" | "no") {
+  let lo = 0;
+  let hi = tokens * 20;
+  for (let i = 0; i < 80; i++) {
+    const mid = (lo + hi) / 2;
+    if (quoteBuy(x, y, lEff, mid, side).tokens < tokens) lo = mid;
+    else hi = mid;
+  }
+  return { usdc: hi, ok: quoteBuy(x, y, lEff, hi, side).tokens >= tokens * 0.999 };
+}
