@@ -31,7 +31,7 @@ export interface RqWallet {
    * The future rage_quit client should be built on this: `new Program(idl, provider)`.
    */
   provider: AnchorProvider | null
-  /** Signing pm-AMM client (`PmAmmClient.fromProvider(provider, PM_AMM_PROGRAM_ID, DEVNET_USDC_MINT)`). null until ready. */
+  /** Signing pm-AMM client (`PmAmmClient.fromProvider(provider, PM_AMM_PROGRAM_ID, COLLATERAL_MINT)`). null until ready. */
   client: PmAmmClient | null
   /** Read-only pm-AMM client: always available, even with no wallet. */
   readClient: PmAmmClient
@@ -47,7 +47,7 @@ export interface RqWallet {
   connectAdapter: (name?: AdapterName) => Promise<void>
   /** Disconnect the adapter wallet (if any) and fall back to the burner. No-op for the burner (see burner.reset). */
   disconnect: () => Promise<void>
-  /** Ask the faucet (role "player": 1000 mUSDC + a little SOL, 1 claim/hour/wallet) for the active wallet. */
+  /** Ask the configured faucet (pm-AMM: 1000 mUSDC + a little SOL, 1 claim/hour/wallet; or our own /api/faucet) for the active wallet. */
   fund: () => Promise<FundResult>
   /** Which adapter wallets exist and whether the extension is detected. */
   adapters: { name: AdapterName; installed: boolean }[]

@@ -10,10 +10,10 @@ import {
 } from '@solana/wallet-adapter-react'
 import { WalletReadyState, type WalletName } from '@solana/wallet-adapter-base'
 import { PhantomWalletAdapter, SolflareWalletAdapter } from '@solana/wallet-adapter-wallets'
-import { DEVNET_USDC_MINT, PM_AMM_PROGRAM_ID } from '@rage-quit/core'
+import { PM_AMM_PROGRAM_ID } from '@rage-quit/core'
 import { fundBurner, getBalances, type Balances } from './burner/burner'
 import { useBurnerWallet } from './burner/useBurnerWallet'
-import { COMMITMENT, RPC_URL } from './config'
+import { COLLATERAL_MINT, COMMITMENT, RPC_URL } from './config'
 import {
   RqWalletContext,
   type AdapterName,
@@ -70,7 +70,7 @@ function Inner({
 
   // ---- provider + clients -------------------------------------------------
   const readClient = useMemo(
-    () => PmAmmClient.readOnly(connection, PM_AMM_PROGRAM_ID, DEVNET_USDC_MINT),
+    () => PmAmmClient.readOnly(connection, PM_AMM_PROGRAM_ID, COLLATERAL_MINT),
     [connection],
   )
   const adapterProvider = useMemo(
@@ -86,7 +86,7 @@ function Inner({
   const adapterClient = useMemo(
     () =>
       adapterProvider
-        ? PmAmmClient.fromProvider(adapterProvider, PM_AMM_PROGRAM_ID, DEVNET_USDC_MINT)
+        ? PmAmmClient.fromProvider(adapterProvider, PM_AMM_PROGRAM_ID, COLLATERAL_MINT)
         : null,
     [adapterProvider],
   )

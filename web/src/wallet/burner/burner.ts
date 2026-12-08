@@ -27,14 +27,15 @@ import { AnchorProvider } from "@anchor-lang/core";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { PmAmmClient } from "@pm-amm/sdk";
 import bs58 from "bs58";
-import { DEVNET_USDC_MINT, FAUCET_URL, PM_AMM_PROGRAM_ID } from "@rage-quit/core";
-import { RPC_URL } from "../config";
+import { PM_AMM_PROGRAM_ID } from "@rage-quit/core";
+import { COLLATERAL_MINT, FAUCET_URL, RPC_URL } from "../config";
 
-// RQ: upstream hardcodes these; we take them from @rage-quit/core (same values). RPC is overridable via VITE_RPC_URL.
+// RQ: upstream hardcodes these; we take them from @rage-quit/core / ./config. RPC, collateral mint and faucet are
+// overridable via VITE_RPC_URL / VITE_COLLATERAL_MINT / VITE_FAUCET_URL (defaults = upstream behaviour).
 export const DEVNET = {
   rpc: RPC_URL,
   programId: PM_AMM_PROGRAM_ID,
-  usdcMint: DEVNET_USDC_MINT, // mUSDC, 6 dp
+  usdcMint: COLLATERAL_MINT, // mUSDC (or our own mock USDC), 6 dp
   faucetUrl: FAUCET_URL,
 };
 
@@ -110,13 +111,15 @@ export async function fundBurner(connection: Connection, owner: PublicKey): Prom
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ wallet: owner.toBase58(), role: "player" }),
     });
-    const body = await res.json();
-    if (!res.ok) {
-      const retry = Number(res.headers.get("Retry-After")) || undefined;
+    // RQ: two faucet shapes. pm-AMM: { signature, amount, sol }. Rage Quit (web/api/faucet.ts): { ok, usdc, sol, signature, explorerUrl }
+    // or { ok: false, error, retryAfterSecs }.
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || body.ok === false) {
+      const retry = Number(res.headers.get("Retry-After")) || Number(body.retryAfterSecs) || undefined;
       return { funded: false, reason: body.error ?? `faucet ${res.status}`, retryAfterSecs: retry };
     }
     await connection.confirmTransaction(body.signature, "confirmed");
-    return { funded: true, signature: body.signature, usdc: body.amount, sol: body.sol ?? 0 };
+    return { funded: true, signature: body.signature, usdc: body.usdc ?? body.amount, sol: body.sol ?? 0 };
   } catch (e) {
     // fetch() only throws on network / CORS failures, with a cryptic message.
     const msg = e instanceof Error ? e.message : String(e);

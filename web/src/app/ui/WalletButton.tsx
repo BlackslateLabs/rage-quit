@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRqWallet } from '../../wallet'
+import { FAUCET_NAME } from '../../wallet/config'
 import { useToast } from './toast'
 import { shortAddr } from './units'
 
@@ -30,7 +31,7 @@ export default function WalletButton() {
 
   async function fund() {
     const r = await w.fund()
-    if (r.funded) toast({ tone: 'success', title: 'Wallet funded', body: `+${r.usdc} mUSDC, +${r.sol} SOL from the pm-AMM faucet` })
+    if (r.funded) toast({ tone: 'success', title: 'Wallet funded', body: `+${r.usdc} mUSDC, +${r.sol} SOL from the ${FAUCET_NAME}` })
     else toast({ tone: 'error', title: 'Faucet said no', body: r.reason + (r.retryAfterSecs ? ` (retry in ${Math.ceil(r.retryAfterSecs / 60)} min)` : '') })
     await w.refresh()
   }
