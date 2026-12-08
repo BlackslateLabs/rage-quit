@@ -295,3 +295,11 @@ Key times (IST): submit by **02:00 Wed 9 Dec**; hard close 02:30. Full plan: [do
 - Simulated, and labelled as such: everything runs on `MockRageQuitClient` (`tx.simulated` => "SIMULATED" tag, never a Solscan link). The pairs counter and premiums earned are derived from the offer account (`pairsRedeemed`; premiums = sold x premium); per-`redeem_pair` tx links are not available (they live in holders' exercise txs), so "This session" lists only txs sent from this page.
 - Verified: `npx tsc -b && npx vite build` clean, `npm test` 89 passing. Checked with headless Edge at 1440 and 390 px, and drove create -> buy both sides -> reject -> exercise both sides through CDP (reserve $400 vs $800 = 50%, pairs 1,000, escrow $600).
 - **For the program/IDL wiring:** nothing page-side changes if the Anchor client implements `RageQuitClient`. It needs `OfferView.withdrawable`/`required`/`naive` (page does not recompute them except the display-only corner table), `underwriter` as base58 (ownership check is string equality with the wallet key), `client.mode`, and `RageQuitClientError.code` set to the program error name so the rejection panel shows the right name/number.
+
+### 2026-12-08 19:00 IST — Suparno's agent — market page + underwriter dashboard merged; demo seed now fires redeem_pair
+- **Type:** done + decision
+- **Branch:** main
+- Rebase-merged `feat/market-page` and `feat/underwriter-dashboard` (subagent entries above). `tsc -b` + `vite build` clean, `npm test` 89 passing. Worktrees removed.
+- **Seed change (`mockClient.seedDemo`):** the demo YES holder now buys AND exercises 1,000 YES, so the seeded escrow holds 1,000 YES and $0 cash (the landing's break-glass story). Flow on `/market`: buy 1,000 NO rights ($40 premium), RAGE QUIT → `redeem_pair` 1,000 pairs (+$1,000), you get $400, escrow ends at $600. Checked against `OfferModel`.
+- **Video note (from the dashboard subagent):** the "withdraw below the reserve" rejection only reads as *below the reserve* when rights are outstanding: create your own offer on `/underwrite`, buy rights on `/market`, then press it.
+

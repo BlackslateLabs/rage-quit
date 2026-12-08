@@ -50,8 +50,11 @@ export class MockRageQuitClient implements RageQuitClient {
   }
 
   /**
-   * The demo story from SPEC §5: an underwriter offers 40¢/40¢ floors (4¢ premium, caps 1,000
-   * each) and deposits $400; a YES holder already bought 1,000 YES rights. Idempotent per market.
+   * The demo story from SPEC §5 / the landing's break-glass box: an underwriter offers 40¢/40¢
+   * floors (4¢ premium, caps 1,000 each) and deposits $400; a YES holder bought 1,000 YES rights
+   * and already quit, so the escrow holds 1,000 YES and $0 cash. When you buy NO rights and quit,
+   * redeem_pair nets your NO against that YES: +$1,000, you get $400, escrow ends at $600.
+   * Idempotent per market.
    */
   seedDemo(market: string, marketEndTs: number): void {
     if ([...this.offers.values()].some((e) => e.market === market)) return
@@ -72,7 +75,9 @@ export class MockRageQuitClient implements RageQuitClient {
       { now },
     )
     model.deposit(400n * USDC)
-    model.buyRight('DemoYesHolder11111111111111111111111111111', 'yes', 1_000n * USDC, now)
+    const yesHolder = 'DemoYesHolder11111111111111111111111111111'
+    model.buyRight(yesHolder, 'yes', 1_000n * USDC, now)
+    model.exercise(yesHolder, 'yes', 1_000n * USDC, now)
     const address = 'MockOffer' + fakeB58(35)
     this.offers.set(address, { address, market, createdAt: Date.now(), model })
   }
