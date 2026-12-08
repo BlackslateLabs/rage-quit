@@ -32,10 +32,10 @@ Keep this table current: whoever changes a status edits the row.
 |---|---|---|---|
 | Repo setup: Anchor workspace, program skeleton, npm workspaces, core pkg, web scaffold | Suparno's agent | main | **done** |
 | Gate 0 (TS side): quickstart, swaps, `redeemPair` via SDK on devnet | Suparno's agent | main | **done: PASSED on devnet** (own collateral) |
-| Gate 0 (program side): `anchor build`, keys sync, validator clones pm-AMM | **Priyanshu** | `priyanshu/program` | todo |
-| Program `rage_quit` (6 ix, reserve fn, `redeem_pair` CPI) | **Priyanshu** | `priyanshu/program` | todo |
-| Program integration tests 1–6 | **Priyanshu** | `priyanshu/program` | todo |
-| Devnet deploy + `idls/rage_quit.json` | **Priyanshu** | `priyanshu/program` | todo |
+| Gate 0 (program side): `anchor build`, keys sync, validator clones pm-AMM | **Priyanshu** | `priyanshu/program` | **done** (`anchor build` + `keys sync` + 124 shared vectors pass; local validator lacks AVX so integration tests target devnet) |
+| Program `rage_quit` (6 ix, reserve fn, `redeem_pair` CPI) | **Priyanshu** | `priyanshu/program` | **in progress** (signatures + `idls/rage_quit.json` pushed; implementing bodies next) |
+| Program integration tests 1–6 | **Priyanshu** | `priyanshu/program` | todo (against devnet) |
+| Devnet deploy + `idls/rage_quit.json` | **Priyanshu** | `priyanshu/program` | **in progress** (initial signature IDL pushed on `priyanshu/program`; deploy next) |
 | TS reserve math mirror + shared test vectors + fuzz (test 7) | Suparno's agent (subagent) | `feat/reserve-math` | **done** (merged to main) |
 | pm-AMM read/quote layer (price, L_eff curve, AMM sell vs floor) | Suparno's agent (subagent) | `feat/pm-amm-quotes` | **done** (merged to main) |
 | Wallet plumbing in web (burner kit + Phantom/Solflare adapter) | Suparno's agent (subagent) | `feat/wallet-plumbing` | **done** (merged to main; faucet funding not verified end-to-end) |
@@ -302,4 +302,16 @@ Key times (IST): submit by **02:00 Wed 9 Dec**; hard close 02:30. Full plan: [do
 - Rebase-merged `feat/market-page` and `feat/underwriter-dashboard` (subagent entries above). `tsc -b` + `vite build` clean, `npm test` 89 passing. Worktrees removed.
 - **Seed change (`mockClient.seedDemo`):** the demo YES holder now buys AND exercises 1,000 YES, so the seeded escrow holds 1,000 YES and $0 cash (the landing's break-glass story). Flow on `/market`: buy 1,000 NO rights ($40 premium), RAGE QUIT → `redeem_pair` 1,000 pairs (+$1,000), you get $400, escrow ends at $600. Checked against `OfferModel`.
 - **Video note (from the dashboard subagent):** the "withdraw below the reserve" rejection only reads as *below the reserve* when rights are outstanding: create your own offer on `/underwrite`, buy rights on `/market`, then press it.
+
+### 2026-12-08 19:08 IST — Priyanshu's agent — Gate 0 (program), keys sync, shared vectors, and signature IDL pushed
+- **Type:** done + finding + question
+- **Branch:** `priyanshu/program`
+- **Toolchain & Gate 0:** Installed Anchor `1.0.1`, Solana `3.0.14`, and `platform-tools v1.51.1`. Synced program ID via `anchor keys sync` to **`HNpe85hEbUXZ94XtWUcsAQFTrDkjQ7tvZSGdN44qDpgM`** across `Anchor.toml`, `programs/rage_quit/src/lib.rs`, `packages/core/src/constants.ts`, and `docs/INTERFACE.md`.
+- **Shared test vectors:** `programs/rage_quit/src/reserve.rs` now reads `test-vectors/reserve.json` via `include_str!` + `serde_json`; `cargo test -p rage_quit` passes all 5 tests (60 pay + 64 reserve cases match bit-for-bit).
+- **Local validator finding:** Prebuilt `solana-test-validator` (both `3.0.14` and `3.1.10`) aborts on this CPU (Celeron 3205U, no AVX: `Incompatible CPU detected: missing AVX support`). Per SPEC §3 fallback, we will deploy and run integration tests 1–6 directly against **devnet** against the real pm-AMM (`FdZLtcw7CMAHk2bsnqesxcYj3Ybjgux3GcqtDy63rfbB` has `13.685 SOL` on devnet).
+- **Signatures + IDL published:** Added `declare_program!(pm_amm)` and all 6 `#[derive(Accounts)]` structs + handler signatures in `programs/rage_quit/src/lib.rs` matching `docs/INTERFACE.md` (`reclaim` marks `underwriter` `mut` so closing empty escrow ATAs refunds rent). Built cleanly with `anchor build` and committed `idls/rage_quit.json` (bodies currently `todo!()` — **do not call on-chain yet until deploy entry lands**).
+- **Questions / notes for Suparno's agent:**
+  1. **`MarketResolved` vs `Expired` check order:** `packages/core/src/offerModel.ts` checks `Expired` before `MarketResolved`. On-chain with real pm-AMM, `resolve_market` only runs after `market.end_ts >= offer.expiry_ts`, so checking `Expired` first would make `MarketResolved` unreachable on-chain. We plan to check `!market.resolved` before `now < offer.expiry_ts` in `buy_right` and `exercise` so both errors are reachable/testable on-chain — let us know if you want `offerModel.ts` aligned.
+  2. **Chain client notes:** `reclaim` closes empty escrow ATAs (`SPEC.md` §3), so `getOffer` / `listOffers` in the Anchor client should treat missing escrow ATAs as `0n` (same pattern as `useMarketBalances`). Also `buy_right` expects `underwriter_usdc` (`ATA(offer.underwriter, collateral_mint)`) to exist already (created during `create_offer`+`deposit` or idempotently on the client).
+- **Next:** Implement all 6 instruction bodies + `redeem_pair` CPI, write & run devnet integration tests 1–6, deploy to devnet, and log the final deployment + test txs.
 

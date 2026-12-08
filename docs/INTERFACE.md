@@ -89,7 +89,7 @@ Account names are snake_case in Rust and camelCase in the TS client. Order shown
 Order inside: (a) holder_token → escrow_side, (b) reload, `p = min(escrow_yes, escrow_no)`, if `p > 0` CPI `redeem_pair(p)`, (c) pay holder, (d) update state, emit `Exercised`, assert invariant.
 
 ### `reclaim()`
-`underwriter` (signer), `offer`, `escrow_usdc`, `escrow_yes`, `escrow_no` (mut), `underwriter_usdc`, `underwriter_yes`, `underwriter_no` (mut, client creates the ATAs idempotently first), `token_program`. Only when `now ≥ expiry_ts`.
+`underwriter` (signer, mut), `offer`, `escrow_usdc`, `escrow_yes`, `escrow_no` (mut), `underwriter_usdc`, `underwriter_yes`, `underwriter_no` (mut, client creates the ATAs idempotently first), `token_program`. Only when `now ≥ expiry_ts`.
 
 ## Event
 
