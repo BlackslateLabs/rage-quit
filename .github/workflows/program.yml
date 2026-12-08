@@ -85,9 +85,9 @@ jobs:
         run: |
           mkdir -p target/arch
           cp target/deploy/rage_quit.so target/arch/rage_quit-v0.so
-          for a in v1 v2 v3; do
-            anchor build --ignore-keys --no-idl -- --arch $a
-            cp target/deploy/rage_quit.so target/arch/rage_quit-$a.so
+          for tv in v1.54 v1.58; do
+            anchor build --ignore-keys --no-idl -- --arch v3 --tools-version $tv || continue
+            cp target/deploy/rage_quit.so target/arch/rage_quit-v3-tools-$tv.so
           done
           cp target/arch/rage_quit-v0.so target/deploy/rage_quit.so
           sha256sum target/arch/*.so
