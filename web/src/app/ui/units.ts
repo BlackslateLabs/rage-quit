@@ -48,6 +48,12 @@ export const shortAddr = (a: string) => (a.length > 10 ? `${a.slice(0, 4)}…${a
 
 export function fmtCountdown(secondsLeft: number): string {
   const s = Math.max(0, Math.floor(secondsLeft))
+  // A day or more: "11d 08:56" (long-lived judge market); seconds would only overflow the countdown card.
+  if (s >= 86_400) {
+    const d = Math.floor(s / 86_400)
+    const hh = String(Math.floor((s % 86_400) / 3600)).padStart(2, '0')
+    return `${d}d ${hh}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}`
+  }
   const h = Math.floor(s / 3600)
   const m = Math.floor((s % 3600) / 60)
   const ss = s % 60

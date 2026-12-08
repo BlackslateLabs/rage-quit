@@ -118,6 +118,7 @@ export default function MeltPanel({ view, side, amountRaw, strikeMicro, expiryTs
   const nowX = xOf(startLeft)
   const nowAmm = sim ? sim[0].ammUsdc : null
   const floorEndX = xOf(Math.min(W, expLeft))
+  const floorNearLeft = floorEndX < m.l + 190
   const floorShown = hasFloor && expiryTs !== null && expiryTs > view.asOf
   const progress = scrubLeft === null ? 0 : Math.max(0, startLeft - Math.min(scrubLeft, startLeft))
   const scrubAt = progress > 0 ? startLeft - progress : null
@@ -172,20 +173,20 @@ export default function MeltPanel({ view, side, amountRaw, strikeMicro, expiryTs
             {/* loss area: what you give up by selling into the thin pool instead of quitting */}
             {lossPath && <path d={lossPath} fill="rgba(255,90,31,.2)" />}
 
-            {/* floor */}
+            {/* floor (labels flip to the right of the offer-end line when it sits near the left edge) */}
             {hasFloor && (
               <>
                 {floorShown && <rect x={nowX} y={yOf(floorUsd) - 5} width={Math.max(0, floorEndX - nowX)} height="10" fill="#FFC400" />}
                 {floorShown && floorEndX < m.l + pw - 2 && (
                   <line x1={floorEndX} x2={m.l + pw} y1={yOf(floorUsd)} y2={yOf(floorUsd)} stroke="#FFC400" strokeWidth="2" strokeDasharray="3 6" opacity=".55" />
                 )}
-                <text x={Math.min(floorEndX, m.l + pw) - 4} y={yOf(floorUsd) - 14} textAnchor="end" fill="#FFC400" fontFamily={MONO} fontSize={small ? 12 : 14} fontWeight="700">
+                <text x={floorNearLeft ? Math.max(floorEndX, m.l) + 6 : Math.min(floorEndX, m.l + pw) - 4} y={yOf(floorUsd) - 14} textAnchor={floorNearLeft ? 'start' : 'end'} fill="#FFC400" fontFamily={MONO} fontSize={small ? 12 : 14} fontWeight="700">
                   RAGE QUIT FLOOR {fmtUsd(floorRaw, 0)}
                 </text>
                 {floorShown && floorEndX < m.l + pw - 2 && (
                   <>
                     <line x1={floorEndX} x2={floorEndX} y1={m.t} y2={m.t + ph} stroke="#FFC400" strokeWidth="1.5" strokeDasharray="2 5" opacity=".7" />
-                    <text x={floorEndX - 4} y={m.t + 16} textAnchor="end" fill="#FFC400" fontFamily={MONO} fontSize="11" opacity=".9">
+                    <text x={floorNearLeft ? floorEndX + 6 : floorEndX - 4} y={m.t + 16} textAnchor={floorNearLeft ? 'start' : 'end'} fill="#FFC400" fontFamily={MONO} fontSize="11" opacity=".9">
                       OFFER ENDS
                     </text>
                   </>
