@@ -42,7 +42,7 @@ Keep this table current: whoever changes a status edits the row.
 | `scripts/seed-demo.ts`: pm-AMM half (market, holders, swaps) | Suparno's agent (subagent) | `feat/pm-amm-devnet` | code merged to main, not yet run (blocked on devnet SOL) |
 | `scripts/seed-demo.ts`: rage_quit half (offer, deposit, buy rights) | Suparno's agent | — | blocked on IDL |
 | TS client for `rage_quit` (`packages/core`) | Suparno's agent | — | blocked on IDL |
-| Frontend: landing ("Containment" design) | **Suparno** (built by his agent) | `feat/landing` → main | **done** |
+| Frontend: landing ("Containment" design) | **Suparno** (built by Suparno's agent) | `feat/landing` → main | **done** |
 | Frontend: market page + underwriter dashboard | **Suparno** | — | todo: design to agree with Suparno first (same visual language) |
 | Vercel deploy + long-lived judge market | Suparno | — | todo |
 | README, video, submission | both | — | todo |
