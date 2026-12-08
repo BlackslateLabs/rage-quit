@@ -8,10 +8,10 @@ resolution = true
 skip-lint = false
 
 [programs.devnet]
-rage_quit = "HNpe85hEbUXZ94XtWUcsAQFTrDkjQ7tvZSGdN44qDpgM"
+rage_quit = "4iiVL4oSLQ7fvdKpQ7vgfWMUyXeuGeZbCHsGPMnmqDNb"
 
 [programs.localnet]
-rage_quit = "HNpe85hEbUXZ94XtWUcsAQFTrDkjQ7tvZSGdN44qDpgM"
+rage_quit = "4iiVL4oSLQ7fvdKpQ7vgfWMUyXeuGeZbCHsGPMnmqDNb"
 
 [provider]
 cluster = "localnet"

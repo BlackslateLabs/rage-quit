@@ -13,7 +13,7 @@ export const DEVNET_USDC_MINT = new PublicKey("3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwW
 export const RAGE_QUIT_PROGRAM_ID = new PublicKey(
   (typeof process !== "undefined" &&
     (process.env.NEXT_PUBLIC_RAGE_QUIT_PROGRAM_ID || process.env.RAGE_QUIT_PROGRAM_ID)) ||
-    "HNpe85hEbUXZ94XtWUcsAQFTrDkjQ7tvZSGdN44qDpgM",
+    "4iiVL4oSLQ7fvdKpQ7vgfWMUyXeuGeZbCHsGPMnmqDNb",
 );
 
 export const DEVNET_RPC = "https://api.devnet.solana.com";

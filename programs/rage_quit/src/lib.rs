@@ -25,7 +25,7 @@ pub use constants::*;
 pub use errors::*;
 pub use state::*;
 
-declare_id!("HNpe85hEbUXZ94XtWUcsAQFTrDkjQ7tvZSGdN44qDpgM");
+declare_id!("4iiVL4oSLQ7fvdKpQ7vgfWMUyXeuGeZbCHsGPMnmqDNb");
 
 declare_program!(pm_amm);
 
