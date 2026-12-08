@@ -16,12 +16,13 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-pit text-concrete">
       <header>
-        <Wrap className="flex flex-wrap items-center justify-between gap-4 py-4">
-          <Link href="/" className="flex items-center gap-3 no-underline">
+        {/* Equal 1fr side columns keep the nav centred and still while the wallet button changes width. */}
+        <Wrap className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 py-4 md:grid-cols-[1fr_auto_1fr]">
+          <Link href="/" className="flex items-center gap-3 justify-self-start no-underline">
             <span aria-hidden="true" className="h-[30px] w-[30px] border-2 border-hazard" style={{ background: 'repeating-linear-gradient(-45deg,#FFC400 0 6px,#111 6px 12px)' }} />
             <span className="font-stencil text-[22px] tracking-[1px] text-hazard">RAGE QUIT</span>
           </Link>
-          <nav aria-label="App" className="flex items-center gap-1">
+          <nav aria-label="App" className="order-3 col-span-2 flex items-center gap-1 justify-self-center md:order-0 md:col-span-1">
             {NAV.map((n) => {
               const on = path.startsWith(n.href)
               return (
@@ -36,7 +37,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               )
             })}
           </nav>
-          <WalletButton />
+          <div className="justify-self-end">
+            <WalletButton />
+          </div>
         </Wrap>
         <HazardTape height={14} />
         {(client.mode === 'mock' || demo.source === 'synthetic') && (

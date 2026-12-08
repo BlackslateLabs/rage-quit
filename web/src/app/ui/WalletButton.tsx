@@ -26,7 +26,7 @@ export default function WalletButton() {
 
   const addr = w.publicKey?.toBase58() ?? null
   const label =
-    w.status === 'ready' && addr ? shortAddr(addr) : w.status === 'connecting' ? 'Connecting…' : w.status === 'funding' ? 'Funding…' : w.status === 'loading' ? 'Loading…' : 'Connect'
+    addr && w.status !== 'connecting' ? shortAddr(addr) : w.status === 'connecting' ? 'Connecting…' : w.status === 'funding' ? 'Funding…' : w.status === 'loading' ? 'Loading…' : 'Connect'
 
   async function fund() {
     const r = await w.fund()
@@ -42,7 +42,7 @@ export default function WalletButton() {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex min-h-11 cursor-pointer items-center gap-2.5 border-2 border-hazard bg-char px-3.5 font-mono text-sm font-bold text-concrete hover:bg-soot"
+        className="flex min-h-11 cursor-pointer items-center gap-2.5 border-2 border-hazard bg-char px-3.5 font-mono text-sm font-bold tabular-nums text-concrete hover:bg-soot"
       >
         <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${w.status === 'ready' ? 'bg-[#3BD16F]' : w.status === 'error' ? 'bg-alarm' : 'bg-hazard'}`} />
         {label}
