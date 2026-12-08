@@ -32,6 +32,8 @@ export default function MarketPage() {
 
 function MarketBody({ view, now, source }: { view: MarketView; now: number; source: 'devnet' | 'synthetic' }) {
   const wallet = useRqWallet()
+  const { client } = useRageQuit()
+  const chain = client.mode === 'chain'
   const reduced = useReducedMotion()
   const marketId = view.pda.toBase58()
   const walletKey = wallet.publicKey?.toBase58() ?? null
@@ -46,8 +48,8 @@ function MarketBody({ view, now, source }: { view: MarketView; now: number; sour
   const walletBal = balances ? (side === 'yes' ? balances.yesRaw : balances.noRaw) : 0n
   useEffect(() => {
     if (edited) return
-    setAmountStr(walletBal > 0n ? toInput(walletBal) : '1000')
-  }, [edited, walletBal, side])
+    setAmountStr(walletBal > 0n ? toInput(walletBal) : chain ? '100' : '1000')
+  }, [edited, walletBal, side, chain])
   const amountRaw = parseUnits(amountStr)
   const amountValid = amountRaw !== null && amountRaw > 0n
 
@@ -107,6 +109,8 @@ function MarketBody({ view, now, source }: { view: MarketView; now: number; sour
                   setEdited(false)
                 }}
                 source={source}
+                chain={chain}
+                amountRaw={amountValid ? amountRaw : null}
               />
               <ExitCompare view={view} now={now} side={side} amountRaw={amountValid ? amountRaw : null} cmp={cmp} offer={offer} source={source} />
               <MeltPanel view={view} side={side} amountRaw={amountValid ? amountRaw : null} strikeMicro={strike} expiryTs={offer?.expiryTs ?? null} />
@@ -132,6 +136,7 @@ function MarketBody({ view, now, source }: { view: MarketView; now: number; sour
                 side={side}
                 amountRaw={amountValid ? amountRaw : null}
                 rights={rights}
+                tokenBalance={chain && balances ? walletBal : null}
                 walletReady={walletReady}
                 onFire={fire}
               />

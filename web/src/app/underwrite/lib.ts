@@ -1,5 +1,6 @@
 // Pure helpers for the underwriter dashboard (no React).
-import { payCeil, rageQuitErrorNumber, requiredReserve, type RageQuitErrorCode } from '@rage-quit/core'
+import { payCeil, RAGE_QUIT_ERROR_NAMES, rageQuitErrorNumber, requiredReserve, type RageQuitErrorCode } from '@rage-quit/core'
+import { humanError } from '../market/errors'
 import { RageQuitClientError, type OfferView, type TxResult } from '../rq/types'
 
 const min = (a: bigint, b: bigint) => (a < b ? a : b)
@@ -58,7 +59,7 @@ export interface ErrInfo {
 
 export function errInfo(e: unknown): ErrInfo {
   if (e instanceof RageQuitClientError) {
-    const isProgram = e.code !== 'WalletNotReady' && e.code !== 'Unknown'
+    const isProgram = (RAGE_QUIT_ERROR_NAMES as readonly string[]).includes(e.code)
     return { code: e.code, number: isProgram ? rageQuitErrorNumber(e.code as RageQuitErrorCode) : null, message: e.message }
   }
   return { code: 'Unknown', number: null, message: e instanceof Error ? e.message : String(e) }
@@ -75,6 +76,13 @@ export const ERROR_MEANING: Partial<Record<string, string>> = {
   Expired: 'the offer has expired',
   MarketResolved: 'the market already resolved',
   MathOverflow: 'the amount exceeds what the escrow holds',
+}
+
+/** Toast text for a failed action: program rejections keep the on-chain name, wallet/RPC problems get plain words. */
+export function errToast(e: unknown): { title: string; body: string } {
+  const i = errInfo(e)
+  if (i.number !== null) return { title: `Rejected: ${i.code}`, body: ERROR_MEANING[i.code] ?? i.message }
+  return humanError(e)
 }
 
 export const hex = (n: number) => '0x' + n.toString(16)

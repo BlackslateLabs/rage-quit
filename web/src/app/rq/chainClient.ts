@@ -111,7 +111,7 @@ export function toClientError(e: unknown): RageQuitClientError {
   const logs = errorLogs(e).join('\n')
   const blob = `${msg}\n${logs}`
   if (d.otherProgram) {
-    return new RageQuitClientError('Unknown', `pm-AMM rejected the redeem_pair step (error ${d.number ?? '?'}): ${d.message ?? 'see the transaction logs'}.`)
+    return new RageQuitClientError('Unknown', `pm-AMM rejected the transaction (error ${d.number ?? '?'}): ${d.message ?? 'see the transaction logs'}.`)
   }
   if (/insufficient lamports|no record of a prior credit|insufficient funds for (fee|rent)|Blockhash not found.*insufficient/i.test(blob) || /AccountNotFound/.test(blob)) {
     return new RageQuitClientError('InsufficientSol', 'This wallet has no SOL for network fees or account rent. Use the faucet in the wallet menu first.')

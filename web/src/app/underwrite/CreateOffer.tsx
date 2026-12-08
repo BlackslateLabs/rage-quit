@@ -5,7 +5,7 @@ import type { TxResult } from '../rq/types'
 import { useToast } from '../ui/toast'
 import { fmtCents, fmtCountdown, fmtUsd, fmtTokens, parseCents, parseUnits } from '../ui/units'
 import Corners from './Corners'
-import { ERROR_MEANING, errInfo, fmtInput, type ErrInfo } from './lib'
+import { ERROR_MEANING, errInfo, errToast, fmtInput, type ErrInfo } from './lib'
 import { Btn, Field, Panel, Row } from './ui'
 
 export interface Terms {
@@ -141,7 +141,7 @@ export default function CreateOffer({
     } catch (e) {
       const info = errInfo(e)
       setRejected(info)
-      toast({ tone: 'error', title: `Rejected: ${info.code}`, body: ERROR_MEANING[info.code] ?? info.message })
+      toast({ tone: 'error', ...errToast(e) })
     } finally {
       setBusy(false)
     }

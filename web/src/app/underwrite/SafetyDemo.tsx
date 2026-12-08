@@ -4,7 +4,7 @@ import { useRageQuit } from '../rq/RageQuitProvider'
 import type { OfferView } from '../rq/types'
 import { useToast } from '../ui/toast'
 import { fmtUsd, USDC } from '../ui/units'
-import { ERROR_MEANING, errInfo, hex, type ErrInfo } from './lib'
+import { ERROR_MEANING, errInfo, errToast, hex, type ErrInfo } from './lib'
 import { Btn, Stamp } from './ui'
 
 const OVERSHOOT = 25n * USDC
@@ -57,7 +57,7 @@ export default function SafetyDemo({ o, isOwner, expired, hasKey }: { o: OfferVi
       setShaking(true)
       clearTimeout(timer.current)
       timer.current = setTimeout(() => setShaking(false), 450)
-      toast({ tone: 'error', title: `Rejected: ${info.code}`, body: ERROR_MEANING[info.code] ?? info.message })
+      toast({ tone: 'error', ...errToast(e) })
     } finally {
       setBusy(false)
     }

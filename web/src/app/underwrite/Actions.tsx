@@ -4,7 +4,7 @@ import { useRageQuit } from '../rq/RageQuitProvider'
 import type { OfferView, TxResult } from '../rq/types'
 import { useToast } from '../ui/toast'
 import { fmtTokens, fmtUsd, parseUnits } from '../ui/units'
-import { ERROR_MEANING, errInfo, fmtInput } from './lib'
+import { errToast, fmtInput } from './lib'
 import { Btn, Field, Panel } from './ui'
 
 type Kind = 'deposit' | 'withdraw' | 'reclaim'
@@ -56,8 +56,7 @@ export default function Actions({
       onLog(label, tx)
       after?.()
     } catch (e) {
-      const i = errInfo(e)
-      toast({ tone: 'error', title: `Rejected: ${i.code}`, body: ERROR_MEANING[i.code] ?? i.message })
+      toast({ tone: 'error', ...errToast(e) })
     } finally {
       setBusy(null)
     }

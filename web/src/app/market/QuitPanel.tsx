@@ -14,6 +14,8 @@ interface Props {
   side: Side
   amountRaw: bigint | null
   rights: RightView | null
+  /** Chain mode: the wallet's real token balance on `side` (raw); null = not modelled (mock). */
+  tokenBalance?: bigint | null
   walletReady: boolean
   /** Called on a successful exercise: the page shakes and flashes. */
   onFire: () => void
@@ -26,7 +28,7 @@ interface Fired {
   tx: ExerciseTxResult
 }
 
-export default function QuitPanel({ view, now, offer, side, amountRaw, rights, walletReady, onFire }: Props) {
+export default function QuitPanel({ view, now, offer, side, amountRaw, rights, tokenBalance = null, walletReady, onFire }: Props) {
   const { client } = useRageQuit()
   const toast = useToast()
   const reduced = useReducedMotion()
@@ -45,7 +47,8 @@ export default function QuitPanel({ view, now, offer, side, amountRaw, rights, w
   }, [])
 
   const have = rights ? rights[side] : null
-  const quitAmount = amountRaw !== null && have !== null ? (amountRaw < have ? amountRaw : have) : 0n
+  const cap = have !== null && tokenBalance !== null && tokenBalance < have ? tokenBalance : have
+  const quitAmount = amountRaw !== null && cap !== null ? (amountRaw < cap ? amountRaw : cap) : 0n
   const strike = offer ? (side === 'yes' ? offer.kYes : offer.kNo) : null
   const payout = strike !== null ? floorPayout(quitAmount, strike) : 0n
 
@@ -57,6 +60,7 @@ export default function QuitPanel({ view, now, offer, side, amountRaw, rights, w
   else if (!amountRaw || amountRaw === 0n) reason = 'Enter an amount in step 1.'
   else if (have === null) reason = 'Reading your rights…'
   else if (have === 0n) reason = `You hold no ${side.toUpperCase()} rights on this offer. Buy protection first.`
+  else if (tokenBalance !== null && tokenBalance === 0n) reason = `Your wallet holds no ${side.toUpperCase()} tokens: buy some in step 1 first.`
   const disabled = reason !== null || pending
 
   async function pull() {
@@ -164,7 +168,7 @@ export default function QuitPanel({ view, now, offer, side, amountRaw, rights, w
           ) : (
             <>
               <span className="text-hazard">READY · </span>exercise({side.toUpperCase()}, {fmtTokens(quitAmount)}) → {fmtUsd(payout)} at {strike !== null ? fmtCents(strike) : '—'}
-              {amountRaw !== null && quitAmount < amountRaw ? ` (you only hold ${fmtTokens(quitAmount)} rights)` : ''}
+              {amountRaw !== null && quitAmount < amountRaw ? ` (you only hold ${fmtTokens(quitAmount)} ${tokenBalance !== null && have !== null && tokenBalance < have ? 'tokens' : 'rights'})` : ''}
             </>
           )}
         </p>

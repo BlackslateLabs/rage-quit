@@ -2,6 +2,7 @@ import type { MarketView } from '@rage-quit/core'
 import type { MarketBalances } from '../../wallet'
 import type { Side } from '../rq/types'
 import { fmtTokens } from '../ui/units'
+import GetTokens from './GetTokens'
 import { Panel } from './ui'
 
 interface Props {
@@ -14,12 +15,15 @@ interface Props {
   balances: MarketBalances | null
   onUseBalance: () => void
   source: 'devnet' | 'synthetic'
+  /** On-chain mode: exercising needs real tokens, so offer to buy them. */
+  chain?: boolean
+  amountRaw?: bigint | null
 }
 
 const cents = (p: number) => `${Math.round(p * 100)}¢`
 
 /** The position everything else on the page is about: which side, how many tokens. */
-export default function PositionPanel({ view, side, onSide, amountStr, onAmount, amountValid, balances, onUseBalance, source }: Props) {
+export default function PositionPanel({ view, side, onSide, amountStr, onAmount, amountValid, balances, onUseBalance, source, chain = false, amountRaw = null }: Props) {
   const bal = balances ? (side === 'yes' ? balances.yesRaw : balances.noRaw) : null
   return (
     <Panel id="position-h" label="1 · YOUR POSITION" aside="the same position drives every number below">
@@ -89,6 +93,9 @@ export default function PositionPanel({ view, side, onSide, amountStr, onAmount,
             ? `Wallet holds ${fmtTokens(balances.yesRaw)} YES and ${fmtTokens(balances.noRaw)} NO on this market (real devnet balances).`
             : 'No tokens needed to look: this is a what-if for any size. Default 1,000 unless your wallet holds some.'}
       </p>
+      {chain && source === 'devnet' && balances && amountRaw !== null && amountRaw > 0n && !view.resolved && (
+        <GetTokens view={view} side={side} amountRaw={amountRaw} held={side === 'yes' ? balances.yesRaw : balances.noRaw} />
+      )}
     </Panel>
   )
 }
