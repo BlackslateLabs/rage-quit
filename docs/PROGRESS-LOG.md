@@ -44,7 +44,7 @@ Keep this table current: whoever changes a status edits the row.
 | TS client for `rage_quit` (`packages/core`) | Suparno's agent | — | blocked on IDL |
 | Frontend: landing ("Containment" design) | **Suparno** (built by Suparno's agent) | `feat/landing` → main | **done** |
 | Frontend: app foundation (client contract, mock client, layout, wallet button, toasts) | Suparno's agent | main | **done** |
-| Frontend: market page (`/market`) | Suparno's agent (Sonnet subagent) | `feat/market-page` | in progress |
+| Frontend: market page (`/market`) | Suparno's agent (Sonnet subagent) | `feat/market-page` → main | **done** (mock client until the IDL lands) |
 | Frontend: underwriter dashboard (`/underwrite`) | Suparno's agent (Sonnet subagent) | `feat/underwriter-dashboard` | in progress |
 | Vercel deploy + long-lived judge market | Suparno | — | todo |
 | README, video, submission | both | — | todo |
@@ -275,3 +275,13 @@ Key times (IST): submit by **02:00 Wed 9 Dec**; hard close 02:30. Full plan: [do
 - **Burner caveat:** with the faucet capped the burner shows `status: 'error'` but still has a `publicKey`; app actions are gated on the key.
 - Subagents (worktrees in `D:/Programming/rage-quit-wt/`): `feat/market-page` (SPEC §4 market page: countdown, melt chart, AMM-vs-floor widget, buy protection, RAGE QUIT button) and `feat/underwriter-dashboard` (create offer, reserve vs naive bar, two-wrongs counter, deposit/withdraw/reclaim, withdraw-below-reserve rejection demo).
 
+
+### 2026-12-08 18:30 IST — Suparno's agent (market-page subagent) — demo market page `/market` built
+- **Type:** done
+- **Branch:** feat/market-page
+- Built `web/src/app/market/` (entry `MarketPage.tsx`, replaces the stub) in the landing's visual language, on the shared foundation (`useRageQuit`, `useToast`, `useRqWallet`, `useMarketBalances`) and `@rage-quit/core` quotes (`compareExit`, `simulateSellOverTime`, `lEffAt`, `floorPayout`, `premiumCost`). Nothing outside `web/src/app/market/` changed.
+- Sections: header (market name, YES/NO price, T−mm:ss timer, DEVNET/SYNTHETIC badge, resolved/ended states); 1 position (side + amount, default = wallet's real balance on devnet else 1,000; one position drives everything); 2 AMM-now vs Rage Quit floor side by side with a verdict lamp (blinks red when the floor wins), recomputed every second; 3 melting chart (AMM payout vs floor, loss area, crossover marker, L_eff on a right axis as % of launch depth, moving NOW marker, floor bar ends at the offer's expiry, plus a slider to preview a later moment); 4 buy protection (offer picker, premium = ceil, capacity, human error words for every program error code, toast with SIMULATED badge or tx link); 5 your rights (`getRight`); 6 RAGE QUIT button (disabled with a reason: no wallet, no rights, expired, resolved) with page shake + alarm flash, payout tally and tx log (tokens → escrow, `redeem_pair` line only if `pairsRedeemed > 0`, paid, escrow left).
+- **Simulated / synthetic:** all rage_quit actions go through the mock client (`simulated: true`, no tx link, the log says SIMULATED). Without `VITE_DEMO_MARKET` the market is synthetic and labelled so. Chart assumption (stated on the page): price holds and nobody else trades.
+- **Demo flow in mock mode:** the seeded offer is sold out on YES, so the page starts on NO: the AMM pays ~$68 for 1,000 NO vs the $400 floor, buy $40 premium, pull, +$400. After that the escrow needs $0 (the 1,000 NO tokens it now holds net against a future YES quitter via `redeem_pair`). The mock does not take tokens from the holder, so quitting works without owning any tokens.
+- **Checked:** `tsc -b` + `vite build` clean, `npm test` 89 passing; headless Edge at 1440 and 390 px, and a CDP-driven buy + exercise run (screenshots in the session scratchpad, not committed).
+- **For wiring the real program:** only `RageQuitProvider` needs to build the Anchor client; the page uses `client.listOffers/getRight/buyRight/exercise` and reads `ExerciseTxResult.pairsRedeemed/escrowUsdcAfter/paid`. Make sure the chain client fills `explorerUrl` (the page shows it as "View transaction") and maps program errors to `RageQuitClientError.code` names (`humanError` in `errors.ts`). Known gaps: wallet USDC balance is not checked before buying; no check that the wallet holds the tokens it quits (mock limitation).
