@@ -109,6 +109,13 @@ Order inside: (a) holder_token → escrow_side, (b) reload, `p = min(escrow_yes,
 | 6007 | WrongMarket |
 | 6008 | Unauthorized |
 | 6009 | MathOverflow |
+| 6010 | InvalidExpiry: `create_offer` with `expiry_ts <= now` or `expiry_ts > market.end_ts` |
+| 6011 | ZeroAmount: `deposit` / `withdraw` / `buy_right` / `exercise` with `amount == 0` |
+
+Edge cases (pinned so Rust and `packages/core/src/offerModel.ts` agree):
+- `withdraw(amount > escrow_usdc)`: before expiry → `InsufficientReserve`; after expiry → `MathOverflow` (checked sub).
+- Unsolicited token/USDC donations to the escrow ATAs are allowed: they only help the invariant, and the `min(...)` term stays correct even if both inventories are non-zero.
+- Reserve uses ceil, payout floor: over-reserves by at most 2 raw units, intentional.
 
 ## Reserve math
 

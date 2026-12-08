@@ -24,4 +24,8 @@ pub enum RageQuitError {
     Unauthorized, // 6008
     #[msg("Math overflow")]
     MathOverflow, // 6009
+    #[msg("expiry_ts must satisfy now < expiry_ts <= market.end_ts")]
+    InvalidExpiry, // 6010
+    #[msg("Amount must be greater than zero")]
+    ZeroAmount, // 6011
 }
