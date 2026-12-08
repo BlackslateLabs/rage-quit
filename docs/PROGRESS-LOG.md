@@ -43,7 +43,9 @@ Keep this table current: whoever changes a status edits the row.
 | `scripts/seed-demo.ts`: rage_quit half (offer, deposit, buy rights) | Suparno's agent | — | blocked on IDL |
 | TS client for `rage_quit` (`packages/core`) | Suparno's agent | — | blocked on IDL |
 | Frontend: landing ("Containment" design) | **Suparno** (built by Suparno's agent) | `feat/landing` → main | **done** |
-| Frontend: market page + underwriter dashboard | **Suparno** | — | todo: design to agree with Suparno first (same visual language) |
+| Frontend: app foundation (client contract, mock client, layout, wallet button, toasts) | Suparno's agent | main | **done** |
+| Frontend: market page (`/market`) | Suparno's agent (Sonnet subagent) | `feat/market-page` | in progress |
+| Frontend: underwriter dashboard (`/underwrite`) | Suparno's agent (Sonnet subagent) | `feat/underwriter-dashboard` | in progress |
 | Vercel deploy + long-lived judge market | Suparno | — | todo |
 | README, video, submission | both | — | todo |
 
@@ -263,4 +265,13 @@ Key times (IST): submit by **02:00 Wed 9 Dec**; hard close 02:30. Full plan: [do
 - Routing: tiny pathname router (`web/src/router.tsx`); `/` is the landing, `/market` and `/underwrite` load a lazy `AppShell` that owns `RqWalletProvider` + the Buffer polyfill, so the landing ships 80 kB gz instead of ~360 kB. `web/vercel.json` rewrites deep links. `/market` and `/underwrite` are "under construction" placeholders for now; `?debug` still shows the wallet debug panel there.
 - Checked at 1440 px and 390 px (headless Edge screenshots); reduced-motion freezes the lava at 1:00 left and stops the SMIL runners; the lava pauses offscreen.
 - **Next:** pitch the market page + underwriter dashboard layouts to Suparno (same visual language), then build them on the real pm-AMM quote layer; wire `exercise` once `idls/rage_quit.json` lands.
+
+### 2026-12-08 18:30 IST — Suparno's agent — app foundation on main; market page + dashboard handed to two subagents
+- **Type:** done + started + decision
+- **Branch:** main
+- Suparno approved building the rest of the frontend in the landing's visual language, with Sonnet subagents. The lava renders 1.6× finer (same shapes).
+- **Foundation (`web/src/app/`):** `rq/types.ts` is the UI's `RageQuitClient` contract (INTERFACE.md shapes, raw 6-dp bigints, `RageQuitClientError.code` = program error name). `rq/mockClient.ts` implements it in-memory on core's `OfferModel` (same checks and error names as the program, ~650 ms latency, fake signatures with `simulated: true`) and seeds the SPEC §5 demo offer per market. `rq/useDemoMarket.ts` reads `VITE_DEMO_MARKET` from devnet every 5 s, else a labelled synthetic market (79% YES, 15 min left on load). `ui/`: `AppLayout` (nav, wallet button, SIMULATED PROGRAM / SYNTHETIC MARKET banners), `WalletButton` (burner default, Phantom/Solflare, faucet), toasts with tx links, unit formatting.
+- **Decision:** pages talk only to `RageQuitClient`. When `idls/rage_quit.json` lands, write an Anchor implementation of the same interface and construct it in `RageQuitProvider` instead of the mock; no page changes. Note the mock does not model holders' token balances.
+- **Burner caveat:** with the faucet capped the burner shows `status: 'error'` but still has a `publicKey`; app actions are gated on the key.
+- Subagents (worktrees in `D:/Programming/rage-quit-wt/`): `feat/market-page` (SPEC §4 market page: countdown, melt chart, AMM-vs-floor widget, buy protection, RAGE QUIT button) and `feat/underwriter-dashboard` (create offer, reserve vs naive bar, two-wrongs counter, deposit/withdraw/reclaim, withdraw-below-reserve rejection demo).
 
