@@ -121,3 +121,7 @@ Edge cases (pinned so Rust and `packages/core/src/offerModel.ts` agree):
 ## Reserve math
 
 `required_reserve(out_yes, out_no, inv_yes, inv_no, k_yes, k_no)`: 4-corner max (SPEC §2), ceil on reserve, floor on payout, u128 intermediates. Rust: `programs/rage_quit/src/reserve.rs`. TS mirror: `packages/core/src/reserve.ts`. Both must pass `test-vectors/reserve.json`.
+
+## TS client
+
+`packages/core/src/rageQuit.ts` (exported from `@rage-quit/core`) is the framework-free client: PDA helpers, `decodeOffer`, `listOffers(connection, program, market)` (`getProgramAccounts` with the Offer discriminator at offset 0 and `market` at offset 40), escrow balance reads (missing ATA = 0), `offerReserveView` (same 4-corner math as the program), one builder per instruction with the exact account order above (`accountsStrict`), and `decodeProgramError` (6000-6011 to `RageQuitErrorCode`; a custom error from another program, e.g. pm-AMM inside `redeem_pair`, is flagged `otherProgram` and never mapped). `packages/core/src/idl/rage_quit.json` is a copy of `idls/rage_quit.json`; a vitest fails if they drift, so update both together. Anchor's coder names accounts in camelCase (`offer`, `right`). The web app's `ChainRageQuitClient` (`web/src/app/rq/chainClient.ts`) implements the UI's `RageQuitClient` on top of it.

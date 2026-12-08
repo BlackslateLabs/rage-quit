@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { explorerAccount, RAGE_QUIT_PROGRAM_ID } from '@rage-quit/core'
 import { Link, usePath } from '../../router'
 import { HazardTape, Wrap } from '../../landing/parts'
 import { useRageQuit } from '../rq/RageQuitProvider'
@@ -42,9 +43,18 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </div>
         </Wrap>
         <HazardTape height={14} />
-        {(client.mode === 'mock' || demo.source === 'synthetic') && (
+        {(client.mode === 'mock' || client.mode === 'chain' || demo.source === 'synthetic') && (
           <div className="border-b-2 border-rust bg-char">
             <Wrap className="flex flex-wrap gap-x-6 gap-y-1 py-2 font-mono text-xs font-semibold text-ash">
+              {client.mode === 'chain' && (
+                <span>
+                  <span className="text-hazard">● LIVE ON DEVNET</span> · rage_quit program{' '}
+                  <a href={explorerAccount(RAGE_QUIT_PROGRAM_ID.toBase58())} target="_blank" rel="noreferrer" className="text-concrete underline underline-offset-2">
+                    {RAGE_QUIT_PROGRAM_ID.toBase58().slice(0, 4)}…{RAGE_QUIT_PROGRAM_ID.toBase58().slice(-4)} ↗
+                  </a>
+                  , every action is a real transaction
+                </span>
+              )}
               {client.mode === 'mock' && <span><span className="text-hazard">● SIMULATED PROGRAM</span> · rage_quit isn't deployed yet, offers and exits run in-browser with the program's exact rules</span>}
               {demo.source === 'synthetic' && <span><span className="text-ember">● SYNTHETIC MARKET</span> · {demo.error ? demo.error : 'no devnet market configured (VITE_DEMO_MARKET)'}</span>}
             </Wrap>
