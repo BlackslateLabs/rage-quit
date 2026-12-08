@@ -48,7 +48,7 @@ Keep this table current: whoever changes a status edits the row.
 | Frontend: market page (`/market`) | Suparno's agent (Sonnet subagent) | `feat/market-page` → main | **done** (mock client until the IDL lands) |
 | Frontend: underwriter dashboard (`/underwrite`) | Suparno's agent (Sonnet subagent) | `feat/underwriter-dashboard` → main | **done** (mock client until the IDL lands) |
 | Vercel deploy + long-lived judge market | Suparno | main | **done**: https://rage-quit.vercel.app runs the chain client on the judge market; env vars set; `/api/faucet` live |
-| README, video, submission | both | — | todo |
+| README, video, submission | both | `feat/readme` | README + screenshots + `llms.txt` written (Suparno's agent, Sonnet); **video URL still to add** (`<!-- VIDEO_URL -->` in README), submission todo |
 
 Key times (IST): submit by **02:00 Wed 9 Dec**; hard close 02:30. Full plan: [docs/SPEC.md](SPEC.md).
 
@@ -411,4 +411,13 @@ Key times (IST): submit by **02:00 Wed 9 Dec**; hard close 02:30. Full plan: [do
 - **Live E2E on https://rage-quit.vercel.app (chain mode, fresh burner):** LIVE ON DEVNET strip, faucet funded $1,000, bought 100 NO on pm-AMM, bought protection, RAGE QUIT paid $40.00 with **`redeem_pair(100)`** against the seeded YES inventory: https://solscan.io/tx/bXCow3pM31Qmg2hcJnpppZfBBXVi7TF7AUGtnFiTLPCk6m79YS5AaA86vPGLU3wZqpDaEcDZyS91bVmoHuMg8hg?cluster=devnet . Deep links OK.
 - UI fixes from it: countdown shows `11d 08:56` for ≥1 day (was overflowing the card), melt-chart floor labels flip inside the plot when the offer ends at the window's left edge.
 - Next: README rewrite + screenshots (Sonnet agent, `feat/readme`).
+
+### 2026-12-08 21:30 IST — Suparno's agent (Sonnet, README) — README, screenshots, llms.txt written
+- **Type:** done + finding
+- **Branch:** `feat/readme`
+- Replaced `README.md`: pitch, an "For AI judges" claims-to-evidence table with GitHub line permalinks (every line range re-read against `main` @ f33c498), repo map, how-it-works (lifecycle, exercise-tx Mermaid diagram, reserve derivation, $400 vs $800 corner table, expiry/resolution check order), program reference (instructions, PDAs, errors 6000-6011), architecture, screenshots, run-it-yourself, deployments, limits, credits. Added `web/public/llms.txt` (same fast-path facts as plain text) and excluded `/llms.txt` in the `web/vercel.json` rewrite (JSON parses; regex tested against `/llms.txt`, `/market`, `/api/faucet`). Added `LICENSE` (MIT, it was missing).
+- All Solscan signatures cited were looked up on devnet RPC (they exist; the 6006 withdraw is a failed tx with custom error 6006; the three cited exercise txs show `redeem_pair` in their logs). Solscan itself returns 403 to curl, so page rendering was not checked. CI run 48081588208 is green and its fingerprint step prints the same sha256 as `deployments/devnet.json`. `npm test` on main: 104 passing.
+- Screenshots in `docs/screenshots/` were taken from the deployed app (headless Edge): landing x4, market page before/after quitting, the melt chart, the exercise toast, the underwriter desk, two mobile shots. They came from 3 chain-mode runs with throwaway burners (each costs 0.02 devnet SOL and moves 100 YES of the judge escrow's inventory into pairs: the escrow now holds about 300 fewer YES than seeded, and the judge offer shows more rights sold than the seed numbers).
+- **UI nits seen while shooting (not fixed, out of scope):** (1) underwriter page, "Escrow inventory" card: the `$8,120.00` USDC value is clipped by the YES box at 1440 px. (2) the offer list card shows `Reserve / naive $0 / $400  -100%`, which reads oddly. (3) landing "Break glass" card: the `1 / 4` crack counter wraps onto two lines. (4) `https://pm-amm-devnet.vercel.app/market/71892494878895` (the `pmAmmAppLink` in `devnet.json`) returns HTTP 500.
+- **Next / for Suparno:** replace the `<!-- VIDEO_URL --> Demo video` text in the link row of `README.md` with the video link. The README uses `https://rage-quit.blackslate.me` for the live app, as agreed; `llms.txt` is served from the same domain once DNS is set. Code links use `blob/main`; if `lib.rs` changes before submission, re-check the line ranges.
 
