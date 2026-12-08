@@ -1,0 +1,16 @@
+{
+  "//": "Root tsconfig: Anchor integration tests (tests/) and scripts (scripts/). The app and packages have their own.",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "lib": ["ES2022"],
+    "types": ["mocha", "chai", "node"],
+    "strict": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["tests/**/*.ts", "scripts/**/*.ts"]
+}
