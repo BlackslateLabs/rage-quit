@@ -10,10 +10,13 @@ import path from "path";
 import { Connection, Keypair, PublicKey, LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { AnchorProvider, Wallet } from "@anchor-lang/core";
 import {
+  AuthorityType,
   createMint,
   getAssociatedTokenAddressSync,
+  getMint,
   getOrCreateAssociatedTokenAccount,
   mintTo,
+  setAuthority,
 } from "@solana/spl-token";
 import { SystemProgram, Transaction, sendAndConfirmTransaction } from "@solana/web3.js";
 import { PmAmmClient } from "@pm-amm/sdk";
@@ -35,8 +38,9 @@ export const RPC_URL = process.env.RPC_URL || DEVNET_RPC;
 /**
  * Collateral mode.
  *   default ("musdc"): the shared devnet mUSDC (3WQ8...), funded by the pm-AMM faucet (global daily cap!).
- *   RQ_COLLATERAL=own: our own 6-dp mock-USDC mint (keypair <keysDir>/own-collateral-mint.json, builder = mint
- *   authority). pm-AMM accepts any SPL collateral, so the whole demo works with unlimited funds; SOL for the
+ *   RQ_COLLATERAL=own: our own 6-dp mock-USDC mint (keypair <keysDir>/own-collateral-mint.json). Mint authority is
+ *   the builder at creation, then handed to the faucet key (`scripts/setup-faucet.ts`) so the web faucet never holds
+ *   the builder / upgrade-authority key; `mintAuthorityFor` picks whichever is current. pm-AMM accepts any SPL collateral, so the whole demo works with unlimited funds; SOL for the
  *   other wallets is transferred from the builder. Use when the faucet is capped or the demo needs big sizes.
  */
 export const COLLATERAL_MODE: "musdc" | "own" = process.env.RQ_COLLATERAL === "own" ? "own" : "musdc";
@@ -155,6 +159,38 @@ export async function ensureOwnMint(conn: Connection, builder: Keypair): Promise
   return mintKp.publicKey;
 }
 
+/**
+ * The keypair that can currently mint the own collateral: the faucet key once `setup-faucet.ts` handed it the
+ * authority, otherwise the builder (also the fallback if the faucet key file is missing).
+ */
+export async function mintAuthorityFor(conn: Connection, builder: Keypair): Promise<Keypair> {
+  const auth = (await getMint(conn, collateralMint())).mintAuthority;
+  if (auth && auth.equals(builder.publicKey)) return builder;
+  const faucetFile = path.join(keysDir(), "faucet.json");
+  if (auth && fs.existsSync(faucetFile)) {
+    const kp = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(faucetFile, "utf8"))));
+    if (kp.publicKey.equals(auth)) return kp;
+  }
+  throw new Error(`cannot mint own collateral: mint authority ${auth?.toBase58() ?? "none"} is neither the builder nor the faucet key`);
+}
+
+/** Mint `rawAmount` of the own collateral to `owner`'s ATA (created idempotently, paid by `payer`). Returns the signature. */
+export async function mintOwnCollateral(conn: Connection, payer: Keypair, owner: PublicKey, rawAmount: bigint): Promise<string> {
+  const mint = collateralMint();
+  const authority = await mintAuthorityFor(conn, payer);
+  const ata = await getOrCreateAssociatedTokenAccount(conn, payer, mint, owner);
+  return mintTo(conn, payer, mint, ata.address, authority, rawAmount);
+}
+
+/** Hand the own-collateral mint authority from the builder to `newAuthority` (the faucet key). No-op if already done. */
+export async function transferMintAuthority(conn: Connection, builder: Keypair, newAuthority: PublicKey): Promise<string | null> {
+  const mint = collateralMint();
+  const cur = (await getMint(conn, mint)).mintAuthority;
+  if (cur && cur.equals(newAuthority)) return null;
+  if (!cur || !cur.equals(builder.publicKey)) throw new Error(`mint authority is ${cur?.toBase58() ?? "none"}, not the builder`);
+  return setAuthority(conn, builder, mint, builder, AuthorityType.MintTokens, newAuthority);
+}
+
 /** Transfer SOL from `from` to `to` unless `to` already holds >= `minSol`. */
 export async function topUpSol(conn: Connection, from: Keypair, to: PublicKey, minSol: number, label: string) {
   const have = (await conn.getBalance(to)) / LAMPORTS_PER_SOL;
@@ -181,15 +217,13 @@ export async function fundWallet(
     await ensureFunded(conn, wallet.publicKey, label, opts.usdc);
     return;
   }
-  const mint = collateralMint();
-  if (!wallet.publicKey.equals(builder.publicKey)) await topUpSol(conn, builder, wallet.publicKey, opts.minSol ?? 0.15, label);
+  if (!wallet.publicKey.equals(builder.publicKey)) await topUpSol(conn, builder, wallet.publicKey, opts.minSol ?? 0.1, label);
   const have = await usdcBalance(conn, wallet.publicKey);
   if (have >= BigInt(opts.usdc * USDC)) {
     console.log(`  ${label}: already has ${fmt(have)} collateral`);
     return;
   }
-  const ata = await getOrCreateAssociatedTokenAccount(conn, builder, mint, wallet.publicKey);
-  const sig = await mintTo(conn, builder, mint, ata.address, builder, BigInt(opts.usdc * USDC) - have);
+  const sig = await mintOwnCollateral(conn, builder, wallet.publicKey, BigInt(Math.round(opts.usdc * USDC)) - have);
   console.log(`  ${label}: minted ${opts.usdc - Number(have) / USDC} own collateral ${explorerTx(sig)}`);
 }
 
