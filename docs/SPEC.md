@@ -32,7 +32,7 @@ Source: github.com/sparkfun-labs/pm-amm @ `d5b407b`. Read its HACKATHON.md and l
 | Resolution | Manual: market creator = authority, calls `resolveMarket(market, "yes"\|"no")` after `endTs`. No oracle. |
 | Min market duration | 300 s (a full create → trade → resolve → claim cycle takes about 5 min) |
 | SDK units | `send.*` takes human USDC except `send.swap` / `send.redeemPair` (raw 6-dp). `ix.*` always raw. |
-| Price | `L_eff = i80f48ToNumber(market.lZero) * sqrt(endTs - now)`; `priceFromReserves(rYes, rNo, L_eff)` from `@pm-amm/sdk/math`. `estimateSwapOutput` ignores the fee, so quote on `0.98 × amountIn`. |
+| Price | `L_eff = i80f48ToNumber(market.lZero) * sqrt(endTs - now)`; `priceFromReserves(rYes, rNo, L_eff)` from `@pm-amm/sdk/math`. `estimateSwapOutput` ignores the fee, so quote on `0.98 × amountIn`. **Correction (verified in swap.rs): that's buys only, and `estimateSwapOutput` is buy-only. Sells trade the full token amount and the 2% comes off the USDC output; stored reserves must be accrued to `now` first. Use `quoteSell` / `compareExit` in `packages/core/src/pmAmm.ts`.** |
 
 ### `redeem_pair` (the CPI we depend on)
 
