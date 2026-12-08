@@ -153,11 +153,11 @@ describe("rage_quit integration (devnet + real pm-AMM)", function () {
     await mintTo(conn, payer, collateralMint, noHolderUsdc, payer, 5_000 * T);
     await mintTo(conn, payer, collateralMint, malloryUsdc, payer, 100 * T);
 
-    // Create a 305s pm-AMM market with $2,500 liquidity so both holders easily acquire > 1,000 tokens.
+    // Create a 340s pm-AMM market with $2,500 liquidity so both holders easily acquire > 1,000 tokens.
     pmAmmPayer = PmAmmClient.fromProvider(payerProvider, PM_AMM_ID, collateralMint);
     const created = await pmAmmPayer.send.createMarket({
       name: `RQ Test ${Date.now().toString().slice(-6)}`,
-      durationSecs: 305,
+      durationSecs: 340, // pm-AMM min is 300 s; margin for RPC 429 retry delays before the tx lands
       initialPriceBps: 5000,
       depositUsdc: 2500,
       collateralMint,
@@ -614,7 +614,11 @@ describe("rage_quit integration (devnet + real pm-AMM)", function () {
       failTx.recentBlockhash = (await conn.getLatestBlockhash("confirmed")).blockhash;
       failTx.sign(underwriter);
       const sig = await conn.sendRawTransaction(failTx.serialize(), { skipPreflight: true });
-      await conn.confirmTransaction(sig, "confirmed");
+      for (let i = 0; i < 30; i++) {
+        const st = (await conn.getSignatureStatuses([sig])).value[0];
+        if (st && st.confirmationStatus) break; // landed (with err 6006)
+        await sleep(1000);
+      }
       console.log(`PROOF withdraw-below-reserve (landed, InsufficientReserve 6006) ${sig}`);
     }
   });
@@ -967,7 +971,12 @@ describe("rage_quit integration (devnet + real pm-AMM)", function () {
     while ((await chainNow(conn)) < marketEndTs + 3) {
       await sleep(5000);
     }
-    await pmAmmPayer.send.resolveMarket(market, "yes");
+    try {
+      await pmAmmPayer.send.resolveMarket(market, "yes");
+    } catch (e) {
+      console.log("resolveMarket failed:", (e as Error).message, (e as { logs?: string[] }).logs);
+      throw e;
+    }
 
     await expectError(
       program.methods

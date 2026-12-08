@@ -1,4 +1,142 @@
 {
+  "cluster": "devnet",
+  "rpc": "https://api.devnet.solana.com",
+  "program": {
+    "id": "4iiVL4oSLQ7fvdKpQ7vgfWMUyXeuGeZbCHsGPMnmqDNb",
+    "solscan": "https://solscan.io/account/4iiVL4oSLQ7fvdKpQ7vgfWMUyXeuGeZbCHsGPMnmqDNb?cluster=devnet",
+    "programData": "ELESeMLQQ2DVL1fuSeSwZqNbSSMJoR3FQTD7b9oPN7xU",
+    "upgradeAuthority": "4xcZGbMeTH75JWHPdFjsCnuuaNFBsbUxwjpLerveHJSU",
+    "loader": "BPFLoaderUpgradeab1e11111111111111111111111",
+    "deploySignature": "K9odQKAzY7ukQg2t1QZf4CmFo5SnhXgXAbjLsYYZwZjHSF51dtC3ZKY7H1QMYB7ihFEayd8BTAom4v3L9wZZGCv",
+    "deploySolscan": "https://solscan.io/tx/K9odQKAzY7ukQg2t1QZf4CmFo5SnhXgXAbjLsYYZwZjHSF51dtC3ZKY7H1QMYB7ihFEayd8BTAom4v3L9wZZGCv?cluster=devnet",
+    "deploySlot": 530852168,
+    "deployedAt": "2026-12-08 ~19:55 IST",
+    "maxDataLen": 320000,
+    "soSizeBytes": 302336,
+    "soSha256": "70268eaed277c638a2261faa5cf884a3134aa768e4774934bd9a8b57643ef6da",
+    "sbpfVersion": "v3",
+    "idlPath": "idls/rage_quit.json",
+    "pmAmmProgram": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"
+  },
+  "build": {
+    "ciWorkflow": ".github/workflows/program.yml",
+    "ciRunUrl": "https://github.com/BlackslateLabs/rage-quit/actions/runs/48081588208",
+    "sourceCommit": "0409c95ac0668191a3488d39b0b60339d9f73a23",
+    "toolchain": {
+      "anchorCli": "1.0.1",
+      "solanaCli": "3.0.14",
+      "platformTools": "v1.58",
+      "buildCommand": "anchor build --ignore-keys && cargo build-sbf --manifest-path programs/rage_quit/Cargo.toml --arch v3 --tools-version v1.58",
+      "idlMatchesCommitted": true
+    },
+    "note": "Devnet (Agave 4.5.0-rc.1) rejects SBPFv0/v1/v2 uploads, so the deployed .so is SBPFv3. The solana 3.x CLI refuses v3 locally, so it was uploaded with scripts/deploy-program.ts (loader-v3 instructions, cluster verifies). Verify: dump the program and compare sha256 of the first soSizeBytes bytes."
+  },
+  "tests": {
+    "suite": "tests/rage_quit.ts",
+    "result": "7 passing (devnet + real pm-AMM, ~6 min)",
+    "run": "NODE_OPTIONS='--import tsx' ANCHOR_WALLET=<keypair> npx mocha -t 1000000 --no-config tests/rage_quit.ts"
+  },
+  "proofs": [
+    {
+      "label": "deploy (upgradeable loader, SBPFv3)",
+      "signature": "K9odQKAzY7ukQg2t1QZf4CmFo5SnhXgXAbjLsYYZwZjHSF51dtC3ZKY7H1QMYB7ihFEayd8BTAom4v3L9wZZGCv",
+      "solscan": "https://solscan.io/tx/K9odQKAzY7ukQg2t1QZf4CmFo5SnhXgXAbjLsYYZwZjHSF51dtC3ZKY7H1QMYB7ihFEayd8BTAom4v3L9wZZGCv?cluster=devnet",
+      "slot": 530852168
+    },
+    {
+      "label": "create_offer (offer1: kYES=kNO=$0.40, caps 1,000 each)",
+      "signature": "o5ofp1XzN8D11XvDmEXT23M8QVgi8UAUAErNHKzgh6BQEuRQYLvtW74smXgVEjMU3kFnqVc1qmfArxcpNYJxKpL",
+      "solscan": "https://solscan.io/tx/o5ofp1XzN8D11XvDmEXT23M8QVgi8UAUAErNHKzgh6BQEuRQYLvtW74smXgVEjMU3kFnqVc1qmfArxcpNYJxKpL?cluster=devnet",
+      "slot": 530854183,
+      "offer": "EaxrTg\u2026"
+    },
+    {
+      "label": "deposit $400 into offer1 escrow",
+      "signature": "2eXZfJtSHd6E5dVwV6Fm9fMcYjnLizgi46wKYcJqmogbyLh5HqtALZLkKLH1joDwtkXiBxoQhrDuf3iREA5nW9rp",
+      "solscan": "https://solscan.io/tx/2eXZfJtSHd6E5dVwV6Fm9fMcYjnLizgi46wKYcJqmogbyLh5HqtALZLkKLH1joDwtkXiBxoQhrDuf3iREA5nW9rp?cluster=devnet",
+      "slot": 530854190
+    },
+    {
+      "label": "buy_right YES 1,000 (offer1)",
+      "signature": "46Qqxu4WHEXu34UGF7cu5JqUVuHxaBi3fPenTn7EtAhwafbB7uzHLBAF3HJnphFjv5FtyDiHGzTsE735q7jnGR4R",
+      "solscan": "https://solscan.io/tx/46Qqxu4WHEXu34UGF7cu5JqUVuHxaBi3fPenTn7EtAhwafbB7uzHLBAF3HJnphFjv5FtyDiHGzTsE735q7jnGR4R?cluster=devnet",
+      "slot": 530854198
+    },
+    {
+      "label": "buy_right NO 1,000 (offer1) - two-sided reserve stays $400",
+      "signature": "3kKXxg1XuPvrwiY3qb27gCKd4722TGkDZNV6JpmhaaFSg44qBZWLyFufxMzxtMg29uhqjeU5ww59BFnQbFsEXMJS",
+      "solscan": "https://solscan.io/tx/3kKXxg1XuPvrwiY3qb27gCKd4722TGkDZNV6JpmhaaFSg44qBZWLyFufxMzxtMg29uhqjeU5ww59BFnQbFsEXMJS?cluster=devnet",
+      "slot": 530854203
+    },
+    {
+      "label": "deposit +$100 (offer1)",
+      "signature": "4o7yQAYwmXFJ5ub6VXYKQxxsaEemKyB7EnuxodPcVAakKhWXyJBDKjwkJZqS2MzSYkobNvoi6xb7qwVgZdWHvFak",
+      "solscan": "https://solscan.io/tx/4o7yQAYwmXFJ5ub6VXYKQxxsaEemKyB7EnuxodPcVAakKhWXyJBDKjwkJZqS2MzSYkobNvoi6xb7qwVgZdWHvFak?cluster=devnet",
+      "slot": 530854225
+    },
+    {
+      "label": "withdraw $100 above the reserve (succeeds)",
+      "signature": "3jjqV5JS2R6yhCYUiW8hSQzoBwgrLLc8nsxaA6tH2VfQtswVRxQgAGdXf1kVx28px3YWgJZsNsewCBTsHY7y9icH",
+      "solscan": "https://solscan.io/tx/3jjqV5JS2R6yhCYUiW8hSQzoBwgrLLc8nsxaA6tH2VfQtswVRxQgAGdXf1kVx28px3YWgJZsNsewCBTsHY7y9icH?cluster=devnet",
+      "slot": 530854231
+    },
+    {
+      "label": "withdraw $0.000001 below the reserve: REJECTED on-chain, InsufficientReserve 6006 (landed failed tx)",
+      "signature": "462ZEtXAxFiSnEU1LgidwevEESXiU3vtoQfkvCxw69Wd4tCdJ6vXp7s46nZUq5xQfmQvzDsbqpc7TpR4SRkTbaPP",
+      "solscan": "https://solscan.io/tx/462ZEtXAxFiSnEU1LgidwevEESXiU3vtoQfkvCxw69Wd4tCdJ6vXp7s46nZUq5xQfmQvzDsbqpc7TpR4SRkTbaPP?cluster=devnet",
+      "slot": 530854236,
+      "expectedError": "InsufficientReserve (6006)"
+    },
+    {
+      "label": "exercise YES 1,000 (escrow cash covers it, pays $400)",
+      "signature": "36KD2BBeGRgsrKDTC7i4f6EoLG4qzC3VZmWC9xtkeTrmUeMk41cCMRhHwCGmRu528cLkKkzrHRRG1i81CYDRFxHy",
+      "solscan": "https://solscan.io/tx/36KD2BBeGRgsrKDTC7i4f6EoLG4qzC3VZmWC9xtkeTrmUeMk41cCMRhHwCGmRu528cLkKkzrHRRG1i81CYDRFxHy?cluster=devnet",
+      "slot": 530854242
+    },
+    {
+      "label": "exercise NO 1,000 -> redeem_pair(1,000) CPI fires (+$1,000), pays $400",
+      "signature": "4C8GekmuKAnuFGSsZiLkVzuqKqSnBdg5oxzxY2k53oYM4RqnxHmZqD8YfqvWR7UHvy7WVnYRSbatwLnpki9QAaWy",
+      "solscan": "https://solscan.io/tx/4C8GekmuKAnuFGSsZiLkVzuqKqSnBdg5oxzxY2k53oYM4RqnxHmZqD8YfqvWR7UHvy7WVnYRSbatwLnpki9QAaWy?cluster=devnet",
+      "slot": 530854250,
+      "redeemPair": true
+    },
+    {
+      "label": "withdraw $600 residual after both sides quit",
+      "signature": "59D6evT1kSwFy5X2ZVVdxN9Bhi8gQBi4LcwV5oW4aHTht9hrUQhJZjQdGgKHSP7kNZL6hE6D79hWthUrY6DSB2Ge",
+      "solscan": "https://solscan.io/tx/59D6evT1kSwFy5X2ZVVdxN9Bhi8gQBi4LcwV5oW4aHTht9hrUQhJZjQdGgKHSP7kNZL6hE6D79hWthUrY6DSB2Ge?cluster=devnet",
+      "slot": 530854260
+    },
+    {
+      "label": "create_offer (offer for expiry/reclaim test)",
+      "signature": "5QSpwJ1b8x3Tvc4CMmMw4i4BVpmV5Doqs4HLt9st9xFokJ1EqV8t8rQd8bvzM9K2di6Cji9m3aproqJWXD254mLu",
+      "solscan": "https://solscan.io/tx/5QSpwJ1b8x3Tvc4CMmMw4i4BVpmV5Doqs4HLt9st9xFokJ1EqV8t8rQd8bvzM9K2di6Cji9m3aproqJWXD254mLu?cluster=devnet",
+      "slot": 530854265
+    },
+    {
+      "label": "deposit",
+      "signature": "4hbCxj7wEugHAan1X1nDeZiXw7ibHf4MdoxmVUfDC5L5VSkY5u5LjTvN5vfcH7LqFA6nA5QYok1aRHwiF3V6ETuz",
+      "solscan": "https://solscan.io/tx/4hbCxj7wEugHAan1X1nDeZiXw7ibHf4MdoxmVUfDC5L5VSkY5u5LjTvN5vfcH7LqFA6nA5QYok1aRHwiF3V6ETuz?cluster=devnet",
+      "slot": 530854269
+    },
+    {
+      "label": "buy_right YES (expiry test)",
+      "signature": "3yoUkkkR6Zi4rvxs3nQmmnohu3y7A51wAcvMkZYVGysW7ELcx1Dz3QJXk95ZNN5uvdb8DjuBVwaiL2nnCfPKcV8p",
+      "solscan": "https://solscan.io/tx/3yoUkkkR6Zi4rvxs3nQmmnohu3y7A51wAcvMkZYVGysW7ELcx1Dz3QJXk95ZNN5uvdb8DjuBVwaiL2nnCfPKcV8p?cluster=devnet",
+      "slot": 530854273
+    },
+    {
+      "label": "exercise YES before expiry",
+      "signature": "2pKBZepAU5Tb179cAN5898x7RFd7gfN97mWmT23QN3s58acBW2CfggTq5n2SzbmNABkVsgRmkkLLpwFruUoAsYDE",
+      "solscan": "https://solscan.io/tx/2pKBZepAU5Tb179cAN5898x7RFd7gfN97mWmT23QN3s58acBW2CfggTq5n2SzbmNABkVsgRmkkLLpwFruUoAsYDE?cluster=devnet",
+      "slot": 530854277
+    },
+    {
+      "label": "reclaim after expiry (sweeps and closes escrow ATAs)",
+      "signature": "4UN3q9Xg32QASG7Ug7K522JoXRB2zDjhiZ6hDaPMwY6cLVTxA9eFQf5mDqD6SYN63qAycCwipgs8NjFAHMvbgFfS",
+      "solscan": "https://solscan.io/tx/4UN3q9Xg32QASG7Ug7K522JoXRB2zDjhiZ6hDaPMwY6cLVTxA9eFQf5mDqD6SYN63qAycCwipgs8NjFAHMvbgFfS?cluster=devnet",
+      "slot": 530854352
+    }
+  ],
   "demo": {
     "kind": "judge market (long-lived)",
     "updatedAt": "2026-12-08T14:34:58.022Z",

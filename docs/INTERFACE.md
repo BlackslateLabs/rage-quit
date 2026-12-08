@@ -8,7 +8,7 @@ Behaviour and checks are in [SPEC.md](SPEC.md) §2–3. This file only pins name
 
 | | |
 |---|---|
-| `rage_quit` program ID | `4iiVL4oSLQ7fvdKpQ7vgfWMUyXeuGeZbCHsGPMnmqDNb` (synced via `anchor keys sync`; devnet deploy pending) |
+| `rage_quit` program ID | `4iiVL4oSLQ7fvdKpQ7vgfWMUyXeuGeZbCHsGPMnmqDNb`, **deployed on devnet** (SBPFv3 build, see `deployments/devnet.json`; [program](https://solscan.io/account/4iiVL4oSLQ7fvdKpQ7vgfWMUyXeuGeZbCHsGPMnmqDNb?cluster=devnet), [deploy tx](https://solscan.io/tx/K9odQKAzY7ukQg2t1QZf4CmFo5SnhXgXAbjLsYYZwZjHSF51dtC3ZKY7H1QMYB7ihFEayd8BTAom4v3L9wZZGCv?cluster=devnet)) |
 | pm-AMM program | `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` |
 | Devnet mUSDC | `3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ` (6 dp) |
 | `STRIKE_SCALE` | `1_000_000` (strikes/premiums are micro-USDC per whole token) |
