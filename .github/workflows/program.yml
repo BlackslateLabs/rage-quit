@@ -60,7 +60,7 @@ jobs:
         run: cargo test -p rage_quit
 
       - name: anchor build
-        run: anchor build
+        run: anchor build --ignore-keys   # CI has no program keypair; the ID comes from declare_id!
 
       - name: Compare generated IDL with idls/rage_quit.json
         continue-on-error: true
