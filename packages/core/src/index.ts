@@ -4,3 +4,4 @@ export * from "./constants";
 export * from "./pmAmm";
 export * from "./modelError";
 export * from "./reserve";
+export * from "./offerModel";
