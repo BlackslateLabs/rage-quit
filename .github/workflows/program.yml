@@ -80,6 +80,18 @@ jobs:
               sys.exit(1)
           PY
 
+      - name: Build other SBPF arch variants (diagnostic, which arch does the cluster accept?)
+        continue-on-error: true
+        run: |
+          mkdir -p target/arch
+          cp target/deploy/rage_quit.so target/arch/rage_quit-v0.so
+          for a in v1 v2 v3; do
+            anchor build --ignore-keys --no-idl -- --arch $a
+            cp target/deploy/rage_quit.so target/arch/rage_quit-$a.so
+          done
+          cp target/arch/rage_quit-v0.so target/deploy/rage_quit.so
+          sha256sum target/arch/*.so
+
       - name: Fingerprint
         run: sha256sum target/deploy/rage_quit.so | tee target/deploy/rage_quit.so.sha256
 
@@ -89,6 +101,7 @@ jobs:
           path: |
             target/deploy/rage_quit.so
             target/deploy/rage_quit.so.sha256
+            target/arch/*.so
             target/idl/rage_quit.json
             target/types/rage_quit.ts
           if-no-files-found: error
