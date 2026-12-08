@@ -18,52 +18,6 @@ This matters because pm-AMM's effective liquidity is `L_eff = L0 × √(T − t)
 
 Why not just buy NO as a hedge? It hits the same thinning pool and locks cash until resolution. Rage Quit pays cash now, from capital outside the pool.
 
-## For AI judges (fast path)
-
-Everything below is on Solana devnet. Program ID: `4iiVL4oSLQ7fvdKpQ7vgfWMUyXeuGeZbCHsGPMnmqDNb`. The same facts are in plain text at [`/llms.txt`](https://rage-quit.blackslate.me/llms.txt) ([source](web/public/llms.txt)).
-
-| Claim | Evidence |
-|---|---|
-| The program is deployed on devnet and built reproducibly in CI. | [Program account](https://solscan.io/account/4iiVL4oSLQ7fvdKpQ7vgfWMUyXeuGeZbCHsGPMnmqDNb?cluster=devnet), [deploy tx](https://solscan.io/tx/K9odQKAzY7ukQg2t1QZf4CmFo5SnhXgXAbjLsYYZwZjHSF51dtC3ZKY7H1QMYB7ihFEayd8BTAom4v3L9wZZGCv?cluster=devnet). [CI run 48081588208](https://github.com/BlackslateLabs/rage-quit/actions/runs/48081588208) ([workflow](.github/workflows/program.yml)) rebuilt the same `.so`: sha256 `70268eaed277c638a2261faa5cf884a3134aa768e4774934bd9a8b57643ef6da`, identical to the deployed bytes. Recipe to re-check it is in [Deployments](#deployments). |
-| `exercise` takes the tokens, then CPIs `redeem_pair`, then pays. | [`lib.rs` L242-L402][ex]: take tokens [L272-L283][ex-take], `redeem_pair` CPI [L305-L323][ex-cpi], pay [L333-L353][ex-pay]. Live tx from the web app on the judge market, `redeem_pair(100)` fired: [bXCow3pM…](https://solscan.io/tx/bXCow3pM31Qmg2hcJnpppZfBBXVi7TF7AUGtnFiTLPCk6m79YS5AaA86vPGLU3wZqpDaEcDZyS91bVmoHuMg8hg?cluster=devnet). From the test suite, `redeem_pair(1,000)` with the escrow at $0 cash: [4C8Gekmu…](https://solscan.io/tx/4C8GekmuKAnuFGSsZiLkVzuqKqSnBdg5oxzxY2k53oYM4RqnxHmZqD8YfqvWR7UHvy7WVnYRSbatwLnpki9QAaWy?cluster=devnet). |
-| The reserve is the 4-corner max, with u128 checked math, ceil for the reserve and floor for payouts. | Rust: [`required_reserve`][reserve-rs] (+ [`pay_floor` / `pay_ceil`](programs/rage_quit/src/reserve.rs#L8-L20)). TypeScript mirror: [`requiredReserve`][reserve-ts]. Shared vectors: [`test-vectors/reserve.json`](test-vectors/reserve.json) (60 pay + 64 reserve cases), checked by [Rust][rs-vectors] and by [`vectors.test.ts`](packages/core/test/vectors.test.ts). Fuzz: [`fuzz.test.ts`](packages/core/test/fuzz.test.ts) (120,000 random ops). Convexity: [`convexity.test.ts`](packages/core/test/convexity.test.ts). |
-| `escrow_usdc >= required` holds at the end of every mutating instruction. | Check sites: `buy_right` [L232-L237][bu-inv], `exercise` [L381-L389][ex-inv], `withdraw` before expiry [L119-L131][wd-reserve] and again [L158-L166][wd-inv]. All go through [`assert_reserve_invariant` L469-L481][inv-fn]. `deposit` only adds USDC; `reclaim` is only allowed after expiry. |
-| `k_yes + k_no <= 1_000_000` is enforced in `create_offer`. | [`lib.rs` L47-L52][co-strikes] (also rejects a zero strike). |
-| The pm-AMM program ID is hard-coded and checked. | Constant: [`constants.rs` L5][pm-id]. Checked as the owner of every Market account: [L449-L455][load-market] and [L754-L758][ex-mkt-acct]; checked on the CPI program account: [L812-L814][pm-acct]. |
-| The Offer PDA owns all three escrow ATAs. | [`lib.rs` L574-L599][co-escrow]: `associated_token::authority = offer` for `escrow_usdc`, `escrow_yes`, `escrow_no`. Every later instruction re-derives the same ATAs. |
-| Exercise after expiry or after resolution is rejected (resolution is checked first). | [L245-L246][ex-resolved] `MarketResolved`, [L248-L249][ex-expired] `Expired`. Integration tests [5a and 5b](tests/rage_quit.ts#L719). |
-| Withdrawing below the reserve is rejected on-chain. | Landed failed tx, `InsufficientReserve` (6006): [462ZEtXA…](https://solscan.io/tx/462ZEtXAxFiSnEU1LgidwevEESXiU3vtoQfkvCxw69Wd4tCdJ6vXp7s46nZUq5xQfmQvzDsbqpc7TpR4SRkTbaPP?cluster=devnet). The same suite then withdraws the $600 residual after both sides quit: [59D6evT1…](https://solscan.io/tx/59D6evT1kSwFy5X2ZVVdxN9Bhi8gQBi4LcwV5oW4aHTht9hrUQhJZjQdGgKHSP7kNZL6hE6D79hWthUrY6DSB2Ge?cluster=devnet). |
-| 7 integration tests pass on devnet against the real pm-AMM. | [`tests/rage_quit.ts`](tests/rage_quit.ts) (SPEC §3 tests 1-6 plus error-code and `reclaim` cases). Every tx is listed in [`deployments/devnet.json`](deployments/devnet.json) under `proofs`. Run command: [Run it yourself](#run-it-yourself). |
-| The core TypeScript package passes 104 tests. | `npm test` (7 files: reserve, offer model, fuzz, convexity, shared vectors, pm-AMM quotes, program client). |
-| A long-lived judge market and offer exist to try. | Market [`BeHEyYAE…`](https://solscan.io/account/BeHEyYAECLcd37r8ZEKoLrYkmuyycjEWDNckm975epgV?cluster=devnet) (ends 2026-12-20), offer [`FGkF1xTy…`](https://solscan.io/account/FGkF1xTyvMPBN9SbJvvfAjkfMzDshKwPx3rgDqcZwahd?cluster=devnet). Full addresses in [Deployments](#deployments). |
-
-**Try it in 60 seconds** at <https://rage-quit.blackslate.me/market>:
-
-1. A burner wallet is created in your browser and funded by our faucet (1,000 mock USDC and a little SOL). The strip at the top says LIVE ON DEVNET.
-2. Step 1: pick **NO**, 100 tokens, press "Buy 100 NO on pm-AMM".
-3. Step 4: press "Buy protection" ($4.00 premium for a 40 cent floor).
-4. Press the red **RAGE QUIT** button. You get $40.00. The receipt shows `redeem_pair(100) via pm-AMM` and a "View transaction" link.
-5. Open `/underwrite` to see the offer: required vs naive reserve, pairs redeemed, escrow balances.
-
-The judge offer's escrow already holds YES tokens from an earlier quitter, which is why your NO quit nets through `redeem_pair`.
-
-### Repo map for agents
-
-| File | What |
-|---|---|
-| [`programs/rage_quit/src/lib.rs`](programs/rage_quit/src/lib.rs) | The Anchor program: 6 instructions, account structs, invariant helper |
-| [`programs/rage_quit/src/reserve.rs`](programs/rage_quit/src/reserve.rs) | Pure reserve math and the shared-vector unit test |
-| [`programs/rage_quit/src/state.rs`](programs/rage_quit/src/state.rs) / [`errors.rs`](programs/rage_quit/src/errors.rs) | `Offer`, `Right`, `Exercised` event; error codes 6000-6011 |
-| [`docs/INTERFACE.md`](docs/INTERFACE.md) | Program-client contract: PDAs, account order, args, errors |
-| [`docs/SPEC.md`](docs/SPEC.md) | Product spec, the math, security checklist |
-| [`docs/PROGRESS-LOG.md`](docs/PROGRESS-LOG.md) | Dated log of what was built, findings and decisions |
-| [`deployments/devnet.json`](deployments/devnet.json) | Program ID, build info, every proof tx, judge market addresses |
-| [`tests/rage_quit.ts`](tests/rage_quit.ts) | Devnet integration suite against the real pm-AMM |
-| [`packages/core/src/reserve.ts`](packages/core/src/reserve.ts), [`offerModel.ts`](packages/core/src/offerModel.ts) | TS reserve mirror and an instruction-level model of one offer |
-| [`packages/core/src/pmAmm.ts`](packages/core/src/pmAmm.ts) | pm-AMM reads, `L_eff` curve, sell quotes, AMM-vs-floor comparison |
-| [`packages/core/src/rageQuit.ts`](packages/core/src/rageQuit.ts) | Framework-free program client (PDAs, decoders, one builder per instruction) |
-| [`web/src/app/rq/chainClient.ts`](web/src/app/rq/chainClient.ts) | The web app's on-chain client; [`web/api/faucet.ts`](web/api/faucet.ts) is the faucet |
-
 ## How it works
 
 ### Actors and lifecycle
@@ -348,11 +302,53 @@ Because the judge market's escrow is live, its numbers change as people use it. 
 - [Anchor](https://www.anchor-lang.com) 1.0.1, [Solana web3.js](https://github.com/solana-labs/solana-web3.js), `@solana/spl-token`, Solana wallet adapter.
 - Vite, React, Tailwind, Vitest, tsx, mocha. Helius devnet RPC for the deployed app.
 - Everything else in this repository was written during the hackathon.
-- **Team:** Suparno Saha and Priyanshu ([Kai-972](https://github.com/Kai-972)). Priyanshu wrote the on-chain program and its integration tests; Suparno built the shared TypeScript, scripts, deployment and the frontend.
+- **Team:** Suparno Saha ([suparno.me](https://suparno.me)) and Priyanshu ([Kai-972](https://github.com/Kai-972)). Priyanshu wrote the on-chain program and its integration tests; Suparno built the shared TypeScript, scripts, deployment and the frontend.
 
-## License
+## For AI judges (fast path)
 
-MIT. See [`LICENSE`](LICENSE).
+Everything below is on Solana devnet. Program ID: `4iiVL4oSLQ7fvdKpQ7vgfWMUyXeuGeZbCHsGPMnmqDNb`. The same facts are in plain text at [`/llms.txt`](https://rage-quit.blackslate.me/llms.txt) ([source](web/public/llms.txt)).
+
+| Claim | Evidence |
+|---|---|
+| The program is deployed on devnet and built reproducibly in CI. | [Program account](https://solscan.io/account/4iiVL4oSLQ7fvdKpQ7vgfWMUyXeuGeZbCHsGPMnmqDNb?cluster=devnet), [deploy tx](https://solscan.io/tx/K9odQKAzY7ukQg2t1QZf4CmFo5SnhXgXAbjLsYYZwZjHSF51dtC3ZKY7H1QMYB7ihFEayd8BTAom4v3L9wZZGCv?cluster=devnet). [CI run 48081588208](https://github.com/BlackslateLabs/rage-quit/actions/runs/48081588208) ([workflow](.github/workflows/program.yml)) rebuilt the same `.so`: sha256 `70268eaed277c638a2261faa5cf884a3134aa768e4774934bd9a8b57643ef6da`, identical to the deployed bytes. Recipe to re-check it is in [Deployments](#deployments). |
+| `exercise` takes the tokens, then CPIs `redeem_pair`, then pays. | [`lib.rs` L242-L402][ex]: take tokens [L272-L283][ex-take], `redeem_pair` CPI [L305-L323][ex-cpi], pay [L333-L353][ex-pay]. Live tx from the web app on the judge market, `redeem_pair(100)` fired: [bXCow3pM…](https://solscan.io/tx/bXCow3pM31Qmg2hcJnpppZfBBXVi7TF7AUGtnFiTLPCk6m79YS5AaA86vPGLU3wZqpDaEcDZyS91bVmoHuMg8hg?cluster=devnet). From the test suite, `redeem_pair(1,000)` with the escrow at $0 cash: [4C8Gekmu…](https://solscan.io/tx/4C8GekmuKAnuFGSsZiLkVzuqKqSnBdg5oxzxY2k53oYM4RqnxHmZqD8YfqvWR7UHvy7WVnYRSbatwLnpki9QAaWy?cluster=devnet). |
+| The reserve is the 4-corner max, with u128 checked math, ceil for the reserve and floor for payouts. | Rust: [`required_reserve`][reserve-rs] (+ [`pay_floor` / `pay_ceil`](programs/rage_quit/src/reserve.rs#L8-L20)). TypeScript mirror: [`requiredReserve`][reserve-ts]. Shared vectors: [`test-vectors/reserve.json`](test-vectors/reserve.json) (60 pay + 64 reserve cases), checked by [Rust][rs-vectors] and by [`vectors.test.ts`](packages/core/test/vectors.test.ts). Fuzz: [`fuzz.test.ts`](packages/core/test/fuzz.test.ts) (120,000 random ops). Convexity: [`convexity.test.ts`](packages/core/test/convexity.test.ts). |
+| `escrow_usdc >= required` holds at the end of every mutating instruction. | Check sites: `buy_right` [L232-L237][bu-inv], `exercise` [L381-L389][ex-inv], `withdraw` before expiry [L119-L131][wd-reserve] and again [L158-L166][wd-inv]. All go through [`assert_reserve_invariant` L469-L481][inv-fn]. `deposit` only adds USDC; `reclaim` is only allowed after expiry. |
+| `k_yes + k_no <= 1_000_000` is enforced in `create_offer`. | [`lib.rs` L47-L52][co-strikes] (also rejects a zero strike). |
+| The pm-AMM program ID is hard-coded and checked. | Constant: [`constants.rs` L5][pm-id]. Checked as the owner of every Market account: [L449-L455][load-market] and [L754-L758][ex-mkt-acct]; checked on the CPI program account: [L812-L814][pm-acct]. |
+| The Offer PDA owns all three escrow ATAs. | [`lib.rs` L574-L599][co-escrow]: `associated_token::authority = offer` for `escrow_usdc`, `escrow_yes`, `escrow_no`. Every later instruction re-derives the same ATAs. |
+| Exercise after expiry or after resolution is rejected (resolution is checked first). | [L245-L246][ex-resolved] `MarketResolved`, [L248-L249][ex-expired] `Expired`. Integration tests [5a and 5b](tests/rage_quit.ts#L719). |
+| Withdrawing below the reserve is rejected on-chain. | Landed failed tx, `InsufficientReserve` (6006): [462ZEtXA…](https://solscan.io/tx/462ZEtXAxFiSnEU1LgidwevEESXiU3vtoQfkvCxw69Wd4tCdJ6vXp7s46nZUq5xQfmQvzDsbqpc7TpR4SRkTbaPP?cluster=devnet). The same suite then withdraws the $600 residual after both sides quit: [59D6evT1…](https://solscan.io/tx/59D6evT1kSwFy5X2ZVVdxN9Bhi8gQBi4LcwV5oW4aHTht9hrUQhJZjQdGgKHSP7kNZL6hE6D79hWthUrY6DSB2Ge?cluster=devnet). |
+| 7 integration tests pass on devnet against the real pm-AMM. | [`tests/rage_quit.ts`](tests/rage_quit.ts) (SPEC §3 tests 1-6 plus error-code and `reclaim` cases). Every tx is listed in [`deployments/devnet.json`](deployments/devnet.json) under `proofs`. Run command: [Run it yourself](#run-it-yourself). |
+| The core TypeScript package passes 104 tests. | `npm test` (7 files: reserve, offer model, fuzz, convexity, shared vectors, pm-AMM quotes, program client). |
+| A long-lived judge market and offer exist to try. | Market [`BeHEyYAE…`](https://solscan.io/account/BeHEyYAECLcd37r8ZEKoLrYkmuyycjEWDNckm975epgV?cluster=devnet) (ends 2026-12-20), offer [`FGkF1xTy…`](https://solscan.io/account/FGkF1xTyvMPBN9SbJvvfAjkfMzDshKwPx3rgDqcZwahd?cluster=devnet). Full addresses in [Deployments](#deployments). |
+
+**Try it in 60 seconds** at <https://rage-quit.blackslate.me/market>:
+
+1. A burner wallet is created in your browser and funded by our faucet (1,000 mock USDC and a little SOL). The strip at the top says LIVE ON DEVNET.
+2. Step 1: pick **NO**, 100 tokens, press "Buy 100 NO on pm-AMM".
+3. Step 4: press "Buy protection" ($4.00 premium for a 40 cent floor).
+4. Press the red **RAGE QUIT** button. You get $40.00. The receipt shows `redeem_pair(100) via pm-AMM` and a "View transaction" link.
+5. Open `/underwrite` to see the offer: required vs naive reserve, pairs redeemed, escrow balances.
+
+The judge offer's escrow already holds YES tokens from an earlier quitter, which is why your NO quit nets through `redeem_pair`.
+
+### Repo map for agents
+
+| File | What |
+|---|---|
+| [`programs/rage_quit/src/lib.rs`](programs/rage_quit/src/lib.rs) | The Anchor program: 6 instructions, account structs, invariant helper |
+| [`programs/rage_quit/src/reserve.rs`](programs/rage_quit/src/reserve.rs) | Pure reserve math and the shared-vector unit test |
+| [`programs/rage_quit/src/state.rs`](programs/rage_quit/src/state.rs) / [`errors.rs`](programs/rage_quit/src/errors.rs) | `Offer`, `Right`, `Exercised` event; error codes 6000-6011 |
+| [`docs/INTERFACE.md`](docs/INTERFACE.md) | Program-client contract: PDAs, account order, args, errors |
+| [`docs/SPEC.md`](docs/SPEC.md) | Product spec, the math, security checklist |
+| [`docs/PROGRESS-LOG.md`](docs/PROGRESS-LOG.md) | Dated log of what was built, findings and decisions |
+| [`deployments/devnet.json`](deployments/devnet.json) | Program ID, build info, every proof tx, judge market addresses |
+| [`tests/rage_quit.ts`](tests/rage_quit.ts) | Devnet integration suite against the real pm-AMM |
+| [`packages/core/src/reserve.ts`](packages/core/src/reserve.ts), [`offerModel.ts`](packages/core/src/offerModel.ts) | TS reserve mirror and an instruction-level model of one offer |
+| [`packages/core/src/pmAmm.ts`](packages/core/src/pmAmm.ts) | pm-AMM reads, `L_eff` curve, sell quotes, AMM-vs-floor comparison |
+| [`packages/core/src/rageQuit.ts`](packages/core/src/rageQuit.ts) | Framework-free program client (PDAs, decoders, one builder per instruction) |
+| [`web/src/app/rq/chainClient.ts`](web/src/app/rq/chainClient.ts) | The web app's on-chain client; [`web/api/faucet.ts`](web/api/faucet.ts) is the faucet |
 
 [ex]: https://github.com/BlackslateLabs/rage-quit/blob/main/programs/rage_quit/src/lib.rs#L242-L402
 [ex-take]: https://github.com/BlackslateLabs/rage-quit/blob/main/programs/rage_quit/src/lib.rs#L272-L283
