@@ -1,0 +1,10 @@
+{
+  "//": "Typecheck only: `npx tsc -p scripts`. Runtime is tsx (CJS). 'bundler' resolution is needed for the @pm-amm/sdk/math subpath export.",
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": ["node"]
+  },
+  "include": ["./**/*.ts"]
+}

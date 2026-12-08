@@ -9,7 +9,13 @@ import fs from "fs";
 import path from "path";
 import { Connection, Keypair, PublicKey, LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { AnchorProvider, Wallet } from "@anchor-lang/core";
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
+import {
+  createMint,
+  getAssociatedTokenAddressSync,
+  getOrCreateAssociatedTokenAccount,
+  mintTo,
+} from "@solana/spl-token";
+import { SystemProgram, Transaction, sendAndConfirmTransaction } from "@solana/web3.js";
 import { PmAmmClient } from "@pm-amm/sdk";
 import type { MarketAccount } from "@pm-amm/sdk";
 import { i80f48ToNumber, priceFromReserves } from "@pm-amm/sdk/math";
@@ -25,6 +31,16 @@ import {
 export { PM_AMM_PROGRAM_ID, DEVNET_USDC_MINT, explorerTx, explorerAccount };
 
 export const RPC_URL = process.env.RPC_URL || DEVNET_RPC;
+
+/**
+ * Collateral mode.
+ *   default ("musdc"): the shared devnet mUSDC (3WQ8...), funded by the pm-AMM faucet (global daily cap!).
+ *   RQ_COLLATERAL=own: our own 6-dp mock-USDC mint (keypair <keysDir>/own-collateral-mint.json, builder = mint
+ *   authority). pm-AMM accepts any SPL collateral, so the whole demo works with unlimited funds; SOL for the
+ *   other wallets is transferred from the builder. Use when the faucet is capped or the demo needs big sizes.
+ */
+export const COLLATERAL_MODE: "musdc" | "own" = process.env.RQ_COLLATERAL === "own" ? "own" : "musdc";
+export const isOwnCollateral = () => COLLATERAL_MODE === "own";
 export const USDC = 1_000_000; // raw units per 1 mUSDC / 1 whole YES or NO token
 export const APP_URL = "https://pm-amm-devnet.vercel.app";
 
@@ -127,16 +143,72 @@ export async function ensureFunded(
 }
 
 // ---------------------------------------------------------------------------
+// own-collateral mode (RQ_COLLATERAL=own): mint our own mock USDC, move SOL from the builder
+// ---------------------------------------------------------------------------
+
+/** Creates the own mock-USDC mint (6dp, builder = mint authority) if it doesn't exist yet. */
+export async function ensureOwnMint(conn: Connection, builder: Keypair): Promise<PublicKey> {
+  const mintKp = loadOrCreateKeypair("own-collateral-mint");
+  if (await conn.getAccountInfo(mintKp.publicKey)) return mintKp.publicKey;
+  await createMint(conn, builder, builder.publicKey, null, 6, mintKp);
+  console.log(`  created own collateral mint ${mintKp.publicKey.toBase58()} (builder is mint authority)`);
+  return mintKp.publicKey;
+}
+
+/** Transfer SOL from `from` to `to` unless `to` already holds >= `minSol`. */
+export async function topUpSol(conn: Connection, from: Keypair, to: PublicKey, minSol: number, label: string) {
+  const have = (await conn.getBalance(to)) / LAMPORTS_PER_SOL;
+  if (have >= minSol) return;
+  const lamports = Math.ceil((minSol - have) * LAMPORTS_PER_SOL);
+  const tx = new Transaction().add(SystemProgram.transfer({ fromPubkey: from.publicKey, toPubkey: to, lamports }));
+  const sig = await sendAndConfirmTransaction(conn, tx, [from]);
+  console.log(`  ${label}: +${(lamports / LAMPORTS_PER_SOL).toFixed(3)} SOL from builder ${explorerTx(sig)}`);
+}
+
+/**
+ * Get `wallet` ready: collateral + SOL for fees.
+ *  - musdc mode: pm-AMM faucet (reports and continues when rate limited / capped).
+ *  - own mode: mint `usdc` of our own collateral and top up SOL from the builder.
+ */
+export async function fundWallet(
+  conn: Connection,
+  builder: Keypair,
+  wallet: Keypair,
+  label: string,
+  opts: { usdc: number; minSol?: number },
+): Promise<void> {
+  if (!isOwnCollateral()) {
+    await ensureFunded(conn, wallet.publicKey, label, opts.usdc);
+    return;
+  }
+  const mint = collateralMint();
+  if (!wallet.publicKey.equals(builder.publicKey)) await topUpSol(conn, builder, wallet.publicKey, opts.minSol ?? 0.15, label);
+  const have = await usdcBalance(conn, wallet.publicKey);
+  if (have >= BigInt(opts.usdc * USDC)) {
+    console.log(`  ${label}: already has ${fmt(have)} collateral`);
+    return;
+  }
+  const ata = await getOrCreateAssociatedTokenAccount(conn, builder, mint, wallet.publicKey);
+  const sig = await mintTo(conn, builder, mint, ata.address, builder, BigInt(opts.usdc * USDC) - have);
+  console.log(`  ${label}: minted ${opts.usdc - Number(have) / USDC} own collateral ${explorerTx(sig)}`);
+}
+
+// ---------------------------------------------------------------------------
 // client
 // ---------------------------------------------------------------------------
 
-export function pmAmmClientFor(kp: Keypair, conn: Connection = getConnection()): PmAmmClient {
-  const provider = new AnchorProvider(conn, new Wallet(kp), { commitment: "confirmed" });
-  return PmAmmClient.fromProvider(provider, PM_AMM_PROGRAM_ID, DEVNET_USDC_MINT);
+/** The collateral mint for this run (mUSDC, or our own mint when RQ_COLLATERAL=own). */
+export function collateralMint(): PublicKey {
+  return isOwnCollateral() ? loadOrCreateKeypair("own-collateral-mint").publicKey : DEVNET_USDC_MINT;
 }
 
-export function readOnlyClient(conn: Connection = getConnection()): PmAmmClient {
-  return PmAmmClient.readOnly(conn, PM_AMM_PROGRAM_ID, DEVNET_USDC_MINT);
+export function pmAmmClientFor(kp: Keypair, conn: Connection = getConnection()): PmAmmClient {
+  const provider = new AnchorProvider(conn, new Wallet(kp), { commitment: "confirmed" });
+  return PmAmmClient.fromProvider(provider, PM_AMM_PROGRAM_ID, collateralMint());
+}
+
+export function readOnlyClient(conn: Connection = getConnection(), mint: PublicKey = DEVNET_USDC_MINT): PmAmmClient {
+  return PmAmmClient.readOnly(conn, PM_AMM_PROGRAM_ID, mint);
 }
 
 // ---------------------------------------------------------------------------
@@ -157,7 +229,7 @@ export async function tokenBalance(conn: Connection, mint: PublicKey, owner: Pub
   }
 }
 
-export const usdcBalance = (conn: Connection, owner: PublicKey) => tokenBalance(conn, DEVNET_USDC_MINT, owner);
+export const usdcBalance = (conn: Connection, owner: PublicKey) => tokenBalance(conn, collateralMint(), owner);
 
 export interface Balances {
   sol: number;
