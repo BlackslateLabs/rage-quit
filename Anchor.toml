@@ -1,5 +1,4 @@
 [toolchain]
-# Match upstream pm-AMM (sparkfun-labs/pm-amm @ d5b407b).
 anchor_version = "1.0.1"
 solana_version = "3.0.14"
 package_manager = "npm"
@@ -8,14 +7,11 @@ package_manager = "npm"
 resolution = true
 skip-lint = false
 
-# PLACEHOLDER program ID. Run `anchor keys sync` after the first `anchor build`
-# to replace it here and in programs/rage_quit/src/lib.rs, then log the real ID
-# in docs/PROGRESS-LOG.md. Never commit target/deploy/*-keypair.json.
-[programs.localnet]
-rage_quit = "DkdUornK5uXNMPPeBeSzWjqaaRBPv86HasY6FgBPQDHC"
-
 [programs.devnet]
-rage_quit = "DkdUornK5uXNMPPeBeSzWjqaaRBPv86HasY6FgBPQDHC"
+rage_quit = "HNpe85hEbUXZ94XtWUcsAQFTrDkjQ7tvZSGdN44qDpgM"
+
+[programs.localnet]
+rage_quit = "HNpe85hEbUXZ94XtWUcsAQFTrDkjQ7tvZSGdN44qDpgM"
 
 [provider]
 cluster = "localnet"
@@ -24,21 +20,21 @@ wallet = "~/.config/solana/id.json"
 [scripts]
 test = "npx ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts"
 
+[hooks]
+
 [test]
 startup_wait = 10000
 shutdown_wait = 2000
 upgradeable = false
 
-# Local validator clones pm-AMM from devnet so tests/ can CPI into the real program.
 [test.validator]
-url = "https://api.devnet.solana.com"
 bind_address = "0.0.0.0"
+url = "https://api.devnet.solana.com"
 ledger = ".anchor/test-ledger"
 rpc_port = 8899
 
 [[test.validator.clone]]
 address = "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"
 
-# pm-AMM's initialize_market CPIs into Metaplex Token Metadata.
 [[test.validator.clone]]
 address = "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s"

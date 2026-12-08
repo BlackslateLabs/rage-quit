@@ -7,13 +7,13 @@ export const PM_AMM_PROGRAM_ID = new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3G
 export const DEVNET_USDC_MINT = new PublicKey("3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ");
 
 /**
- * rage_quit program ID. PLACEHOLDER until Priyanshu deploys to devnet;
+ * rage_quit program ID (synced with Anchor.toml / lib.rs);
  * override with NEXT_PUBLIC_RAGE_QUIT_PROGRAM_ID / RAGE_QUIT_PROGRAM_ID.
  */
 export const RAGE_QUIT_PROGRAM_ID = new PublicKey(
   (typeof process !== "undefined" &&
     (process.env.NEXT_PUBLIC_RAGE_QUIT_PROGRAM_ID || process.env.RAGE_QUIT_PROGRAM_ID)) ||
-    "DkdUornK5uXNMPPeBeSzWjqaaRBPv86HasY6FgBPQDHC",
+    "HNpe85hEbUXZ94XtWUcsAQFTrDkjQ7tvZSGdN44qDpgM",
 );
 
 export const DEVNET_RPC = "https://api.devnet.solana.com";

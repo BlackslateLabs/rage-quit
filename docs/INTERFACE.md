@@ -8,7 +8,7 @@ Behaviour and checks are in [SPEC.md](SPEC.md) §2–3. This file only pins name
 
 | | |
 |---|---|
-| `rage_quit` program ID | **TBD.** Placeholder `DkdUornK5uXNMPPeBeSzWjqaaRBPv86HasY6FgBPQDHC` until `anchor keys sync` + devnet deploy; real ID goes in the log and here |
+| `rage_quit` program ID | `HNpe85hEbUXZ94XtWUcsAQFTrDkjQ7tvZSGdN44qDpgM` (synced via `anchor keys sync`; devnet deploy pending) |
 | pm-AMM program | `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y` |
 | Devnet mUSDC | `3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ` (6 dp) |
 | `STRIKE_SCALE` | `1_000_000` (strikes/premiums are micro-USDC per whole token) |

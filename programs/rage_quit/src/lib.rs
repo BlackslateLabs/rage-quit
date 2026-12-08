@@ -25,8 +25,7 @@ pub use constants::*;
 pub use errors::*;
 pub use state::*;
 
-// PLACEHOLDER: replace with `anchor keys sync` after the first build.
-declare_id!("DkdUornK5uXNMPPeBeSzWjqaaRBPv86HasY6FgBPQDHC");
+declare_id!("HNpe85hEbUXZ94XtWUcsAQFTrDkjQ7tvZSGdN44qDpgM");
 
 #[program]
 pub mod rage_quit {

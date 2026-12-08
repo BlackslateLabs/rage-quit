@@ -88,4 +88,68 @@ mod tests {
         assert_eq!(pay_floor(3, 333_333), Some(0));
         assert_eq!(pay_ceil(3, 333_333), Some(1));
     }
+
+    #[derive(serde::Deserialize)]
+    struct Vectors {
+        version: u32,
+        pay: Vec<PayVec>,
+        reserve: Vec<ReserveVec>,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct PayVec {
+        a: String,
+        k: String,
+        floor: String,
+        ceil: String,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct ReserveVec {
+        name: String,
+        out_yes: String,
+        out_no: String,
+        inv_yes: String,
+        inv_no: String,
+        k_yes: String,
+        k_no: String,
+        required: String,
+        naive: String,
+    }
+
+    #[test]
+    fn shared_vectors_match_bit_for_bit() {
+        let raw = include_str!("../../../test-vectors/reserve.json");
+        let v: Vectors = serde_json::from_str(raw).expect("valid test-vectors/reserve.json");
+        assert_eq!(v.version, 1);
+        assert_eq!(v.pay.len(), 60);
+        assert_eq!(v.reserve.len(), 64);
+
+        for (i, p) in v.pay.iter().enumerate() {
+            let a: u64 = p.a.parse().unwrap();
+            let k: u64 = p.k.parse().unwrap();
+            let floor: u64 = p.floor.parse().unwrap();
+            let ceil: u64 = p.ceil.parse().unwrap();
+            assert_eq!(pay_floor(a, k), Some(floor), "pay[{i}] floor({a},{k})");
+            assert_eq!(pay_ceil(a, k), Some(ceil), "pay[{i}] ceil({a},{k})");
+        }
+
+        for r in &v.reserve {
+            let oy: u64 = r.out_yes.parse().unwrap();
+            let on: u64 = r.out_no.parse().unwrap();
+            let iy: u64 = r.inv_yes.parse().unwrap();
+            let inn: u64 = r.inv_no.parse().unwrap();
+            let ky: u64 = r.k_yes.parse().unwrap();
+            let kn: u64 = r.k_no.parse().unwrap();
+            let req: u64 = r.required.parse().unwrap();
+            let naive: u64 = r.naive.parse().unwrap();
+            assert_eq!(
+                required_reserve(oy, on, iy, inn, ky, kn),
+                Some(req),
+                "{}",
+                r.name
+            );
+            assert_eq!(naive_reserve(oy, on, ky, kn), Some(naive), "{}", r.name);
+        }
+    }
 }
