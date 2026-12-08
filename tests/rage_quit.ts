@@ -594,6 +594,29 @@ describe("rage_quit integration (devnet + real pm-AMM)", function () {
         .rpc(),
       "InsufficientReserve",
     );
+
+    // Proof for judges: land the same rejected withdraw on-chain (skipPreflight) so the
+    // failed tx (custom program error 6006 InsufficientReserve) has a Solscan link.
+    {
+      const failTx = await program.methods
+        .withdraw(bn(1))
+        .accountsStrict({
+          underwriter: underwriter.publicKey,
+          offer: offer1,
+          escrowUsdc: escrow1Usdc,
+          escrowYes: escrow1Yes,
+          escrowNo: escrow1No,
+          underwriterUsdc: uwUsdc,
+          tokenProgram: TOKEN_PROGRAM_ID,
+        })
+        .transaction();
+      failTx.feePayer = underwriter.publicKey;
+      failTx.recentBlockhash = (await conn.getLatestBlockhash("confirmed")).blockhash;
+      failTx.sign(underwriter);
+      const sig = await conn.sendRawTransaction(failTx.serialize(), { skipPreflight: true });
+      await conn.confirmTransaction(sig, "confirmed");
+      console.log(`PROOF withdraw-below-reserve (landed, InsufficientReserve 6006) ${sig}`);
+    }
   });
 
   it("Test 2: YES quitter exercises 1,000 -> gets $400, escrow holds $0 USDC and 1,000 YES", async () => {
