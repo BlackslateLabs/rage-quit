@@ -87,6 +87,12 @@ export default function SafetyDemo({ o, isOwner, expired, hasKey }: { o: OfferVi
           not move.
         </p>
 
+        {!disabledWhy && o.required === 0n && (
+          <p className="m-0 border-2 border-hazard p-2 font-mono text-xs leading-snug text-hazard">
+            Heads up for the video: no rights are outstanding yet, so the reserve is $0 and this only trips on “more than the escrow holds”. Let a holder buy a
+            right on the Market page first and the rejection is about the reserve itself.
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-4">
           <Btn tone="alarm" onClick={() => void go()} disabled={!!disabledWhy || busy} aria-describedby={disabledWhy ? 'uw-safety-why' : undefined}>
             {busy ? 'Sending withdraw…' : 'Try to withdraw below the reserve'}
@@ -99,7 +105,7 @@ export default function SafetyDemo({ o, isOwner, expired, hasKey }: { o: OfferVi
         </div>
 
         {a && (
-          <div aria-live="assertive" className="relative border-[3px] border-alarm bg-char p-4 font-mono text-[14px] leading-relaxed">
+          <div aria-live="assertive" className="relative border-[3px] border-alarm bg-char p-4 pt-10 font-mono md:pt-4 text-[14px] leading-relaxed">
             <div className="absolute -top-5 right-3 md:right-8" key={a.n}>
               <Stamp size="text-[34px]" className="!bg-pit/80">
                 REJECTED
@@ -112,8 +118,8 @@ export default function SafetyDemo({ o, isOwner, expired, hasKey }: { o: OfferVi
               <span className="text-dust">&nbsp;&nbsp;</span>escrow now {fmtUsd(a.escrow)} · required reserve {fmtUsd(a.required)}
             </Line>
             <Line d={2}>
-              <span className="text-dust">&nbsp;&nbsp;</span>escrow after = {fmtUsd(a.escrow)} − {fmtUsd(a.amount)} = <b className="text-alarm">{fmtUsd(a.escrow - a.amount)}</b> &lt;{' '}
-              {fmtUsd(a.required)}
+              <span className="text-dust">&nbsp;&nbsp;</span>escrow after = {fmtUsd(a.escrow)} − {fmtUsd(a.amount)} = <b className="text-alarm">{fmtUsd(a.escrow - a.amount)}</b>{' '}
+              {a.required > 0n ? `< ${fmtUsd(a.required)} required` : '(more than the escrow holds)'}
             </Line>
             <Line d={3}>
               <span className="font-bold text-alarm">

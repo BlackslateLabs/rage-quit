@@ -40,7 +40,7 @@ export default function OfferPanel({
             underwriter {shortAddr(o.underwriter)} · floors YES {fmtCents(o.kYes)} / NO {fmtCents(o.kNo)} · premiums {fmtCents(o.premiumYes)} / {fmtCents(o.premiumNo)}
           </div>
         </div>
-        <div className="text-right">
+        <div className="sm:text-right">
           <div className="font-mono text-xs font-bold">{expired ? 'EXPIRED' : 'EXPIRES IN'}</div>
           <div className={`font-mono text-[34px] leading-none font-bold ${expired ? 'text-alarm' : ''}`} aria-live="off">
             {expired ? '0:00' : fmtCountdown(left)}

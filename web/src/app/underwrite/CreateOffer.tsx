@@ -238,11 +238,11 @@ export default function CreateOffer({
           {/* ---- live preview, styled like the landing's inspection report ---- */}
           <section
             aria-label="Reserve preview"
-            className="relative flex flex-col gap-3 border-4 border-ink bg-paper p-4 font-mono text-[15px] shadow-[6px_6px_0_#111] md:p-6"
+            className={`relative flex flex-col gap-3 border-4 border-ink bg-paper p-4 font-mono text-[15px] shadow-[6px_6px_0_#111] md:p-6 ${strikesOk ? '' : 'opacity-50'}`}
           >
             <div className="flex flex-wrap justify-between gap-x-4 border-b-[3px] border-ink pb-3 font-bold">
               <span>RESERVE PREVIEW</span>
-              <span className="text-xs font-semibold text-rust">if every right is sold</span>
+              <span className="text-xs font-semibold text-rust">{strikesOk ? 'if every right is sold' : 'not valid until the floors fit in $1'}</span>
             </div>
             {preview && caps ? (
               <>
@@ -262,7 +262,7 @@ export default function CreateOffer({
                   <span className="text-exit">{preview.saved.toFixed(preview.saved % 1 ? 1 : 0)}%</span>
                 </div>
                 {preview.premiums !== null && <Row k="Premiums if all sold (paid to you)" v={fmtUsd(preview.premiums)} />}
-                {underfunded && (
+                {strikesOk && underfunded && (
                   <p className="m-0 border-2 border-ink bg-hazard p-2 text-xs leading-snug font-semibold">
                     Deposit {fmtUsd(p.deposit ?? 0n)} is below the {fmtUsd(preview.required)} full reserve. You can create the offer, but each sale is
                     rejected (InsufficientReserve) once outstanding rights need more than your escrow. Deposit later to sell more.

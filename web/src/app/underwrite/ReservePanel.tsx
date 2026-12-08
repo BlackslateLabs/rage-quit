@@ -61,6 +61,7 @@ export default function ReservePanel({ o, expired }: { o: OfferView; expired: bo
           {/* the reserve line, drawn across all three bars */}
           <div
             aria-hidden="true"
+            hidden={o.required === 0n}
             className="pointer-events-none absolute top-5 -bottom-1 w-0 border-l-[3px] border-dashed border-alarm"
             style={{ left: `${requiredPct}%` }}
           />
