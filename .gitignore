@@ -26,3 +26,7 @@ wallets/
 Thumbs.db
 .idea/
 *.log
+
+# Devnet wallets created by scripts/ (burner keypairs, builder/underwriter/holders)
+.keys/
+*.keypair.json
