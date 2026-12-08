@@ -266,8 +266,9 @@ export class OfferModel {
   /** `deposit(amount)`: underwriter USDC -> escrow_usdc. */
   deposit(amount: bigint, caller: Party = this.s.underwriter): void {
     this.atomic(() => {
-      checkNonZeroAmount(amount);
+      // has_one = underwriter is an account constraint: it fails before the handler's checks.
       if (caller !== this.s.underwriter) throw err("Unauthorized");
+      checkNonZeroAmount(amount);
       this.s.escrowUsdc = u64Add(this.s.escrowUsdc, amount);
       this.f.deposited += amount;
     });
@@ -279,8 +280,9 @@ export class OfferModel {
    */
   withdraw(amount: bigint, now: bigint, caller: Party = this.s.underwriter): void {
     this.atomic(() => {
-      checkNonZeroAmount(amount);
+      // has_one = underwriter is an account constraint: it fails before the handler's checks.
       if (caller !== this.s.underwriter) throw err("Unauthorized");
+      checkNonZeroAmount(amount);
       if (now < this.s.expiryTs) {
         if (amount > this.s.escrowUsdc) throw err("InsufficientReserve", "withdraw exceeds escrow");
         if (this.s.escrowUsdc - amount < this.required) throw err("InsufficientReserve");
@@ -299,8 +301,9 @@ export class OfferModel {
   buyRight(holder: Party, side: Side, amount: bigint, now: bigint, marketResolved = false): BuyResult {
     return this.atomic(() => {
       checkNonZeroAmount(amount);
-      if (!(now < this.s.expiryTs)) throw err("Expired");
+      // Same order as the program: resolved before expired (INTERFACE.md).
       if (marketResolved) throw err("MarketResolved");
+      if (!(now < this.s.expiryTs)) throw err("Expired");
       const yes = side === "yes";
       const sold = yes ? this.s.soldYes : this.s.soldNo;
       const cap = yes ? this.s.capYes : this.s.capNo;
@@ -331,8 +334,9 @@ export class OfferModel {
   exercise(holder: Party, side: Side, amount: bigint, now: bigint, marketResolved = false): ExerciseResult {
     return this.atomic(() => {
       checkNonZeroAmount(amount);
-      if (!(now < this.s.expiryTs)) throw err("Expired");
+      // Same order as the program: resolved before expired (INTERFACE.md).
       if (marketResolved) throw err("MarketResolved");
+      if (!(now < this.s.expiryTs)) throw err("Expired");
       const yes = side === "yes";
       const right = this.r.get(holder) ?? { yes: 0n, no: 0n };
       if ((yes ? right.yes : right.no) < amount) throw err("InsufficientRight");
