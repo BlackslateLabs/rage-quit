@@ -3,7 +3,11 @@ import '../polyfills'
 import { lazy, Suspense } from 'react'
 import { RqWalletProvider } from '../wallet'
 import { Link } from '../router'
-import { HazardTape } from '../landing/parts'
+import { RageQuitProvider } from './rq/RageQuitProvider'
+import AppLayout from './ui/AppLayout'
+import { ToastProvider } from './ui/toast'
+import MarketPage from './market/MarketPage'
+import UnderwritePage from './underwrite/UnderwritePage'
 
 // Throwaway plumbing check, only loaded with ?debug in the URL.
 const WalletDebug = lazy(() => import('../debug/WalletDebug'))
@@ -12,33 +16,30 @@ export default function AppShell({ path }: { path: string }) {
   const debug = new URLSearchParams(window.location.search).has('debug')
   return (
     <RqWalletProvider>
-      <div className="min-h-screen bg-pit text-concrete">
-        <ComingNext path={path} />
-        {debug && (
-          <Suspense fallback={null}>
-            <WalletDebug />
-          </Suspense>
-        )}
-      </div>
+      <ToastProvider>
+        <RageQuitProvider>
+          <AppLayout>
+            {path.startsWith('/market') ? <MarketPage /> : path.startsWith('/underwrite') ? <UnderwritePage /> : <NotFound />}
+            {debug && (
+              <Suspense fallback={null}>
+                <WalletDebug />
+              </Suspense>
+            )}
+          </AppLayout>
+        </RageQuitProvider>
+      </ToastProvider>
     </RqWalletProvider>
   )
 }
 
-// Placeholder until the market page and underwriter dashboard are designed with Suparno.
-function ComingNext({ path }: { path: string }) {
-  const name = path.startsWith('/underwrite') ? 'Underwriter dashboard' : path.startsWith('/market') ? 'Demo market' : 'Nothing here'
+function NotFound() {
   return (
-    <main className="flex min-h-screen flex-col">
-      <HazardTape />
-      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-start justify-center gap-6 px-5 py-20 md:px-10">
-        <span className="bg-hazard px-3 py-1.5 font-mono text-sm font-bold text-ink">AREA CLOSED · UNDER CONSTRUCTION</span>
-        <h1 className="stencil-h2">{name}</h1>
-        <p className="text-lg text-ash">This part of the site is being built right now.</p>
-        <Link href="/" className="btn-alarm px-5 py-3 font-black">
-          Back to the landing
-        </Link>
-      </div>
-      <HazardTape reverse />
-    </main>
+    <div className="mx-auto flex max-w-3xl flex-col items-start gap-6 px-5 py-24 md:px-10">
+      <span className="bg-hazard px-3 py-1.5 font-mono text-sm font-bold text-ink">AREA CLOSED</span>
+      <h1 className="stencil-h2">Nothing here.</h1>
+      <Link href="/market" className="btn-alarm px-5 py-3 font-black">
+        Go to the demo market
+      </Link>
+    </div>
   )
 }
