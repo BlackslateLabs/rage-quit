@@ -133,6 +133,11 @@ function u64Sub(a: bigint, b: bigint): bigint {
 function checkAmount(a: bigint) {
   if (typeof a !== "bigint" || a < 0n || a > U64_MAX) throw err("MathOverflow", `bad amount ${String(a)}`);
 }
+/** deposit / withdraw / buy_right / exercise reject a zero amount (INTERFACE.md). */
+function checkNonZeroAmount(a: bigint) {
+  checkAmount(a);
+  if (a === 0n) throw err("ZeroAmount");
+}
 
 const emptyFlows = (): Flows => ({
   deposited: 0n,
@@ -163,9 +168,9 @@ export class OfferModel {
     for (const v of [p.kYes, p.kNo, p.premiumYes, p.premiumNo, p.capYes, p.capNo]) checkAmount(v);
     validateStrikes(p.kYes, p.kNo); // StrikesExceedOne
     if (ctx.marketResolved) throw err("MarketResolved");
-    // SPEC: now < expiry_ts <= market.end_ts. The interface has no dedicated error name, so Expired.
-    if (!(ctx.now < p.expiryTs)) throw err("Expired", "expiry_ts must be in the future");
-    if (p.expiryTs > p.marketEndTs) throw err("Expired", "expiry_ts must be <= market.end_ts");
+    // SPEC: now < expiry_ts <= market.end_ts (INTERFACE.md: InvalidExpiry).
+    if (!(ctx.now < p.expiryTs)) throw err("InvalidExpiry", "expiry_ts must be in the future");
+    if (p.expiryTs > p.marketEndTs) throw err("InvalidExpiry", "expiry_ts must be <= market.end_ts");
     return new OfferModel(
       {
         underwriter: p.underwriter,
@@ -261,7 +266,7 @@ export class OfferModel {
   /** `deposit(amount)`: underwriter USDC -> escrow_usdc. */
   deposit(amount: bigint, caller: Party = this.s.underwriter): void {
     this.atomic(() => {
-      checkAmount(amount);
+      checkNonZeroAmount(amount);
       if (caller !== this.s.underwriter) throw err("Unauthorized");
       this.s.escrowUsdc = u64Add(this.s.escrowUsdc, amount);
       this.f.deposited += amount;
@@ -274,7 +279,7 @@ export class OfferModel {
    */
   withdraw(amount: bigint, now: bigint, caller: Party = this.s.underwriter): void {
     this.atomic(() => {
-      checkAmount(amount);
+      checkNonZeroAmount(amount);
       if (caller !== this.s.underwriter) throw err("Unauthorized");
       if (now < this.s.expiryTs) {
         if (amount > this.s.escrowUsdc) throw err("InsufficientReserve", "withdraw exceeds escrow");
@@ -293,7 +298,7 @@ export class OfferModel {
    */
   buyRight(holder: Party, side: Side, amount: bigint, now: bigint, marketResolved = false): BuyResult {
     return this.atomic(() => {
-      checkAmount(amount);
+      checkNonZeroAmount(amount);
       if (!(now < this.s.expiryTs)) throw err("Expired");
       if (marketResolved) throw err("MarketResolved");
       const yes = side === "yes";
@@ -325,7 +330,7 @@ export class OfferModel {
    */
   exercise(holder: Party, side: Side, amount: bigint, now: bigint, marketResolved = false): ExerciseResult {
     return this.atomic(() => {
-      checkAmount(amount);
+      checkNonZeroAmount(amount);
       if (!(now < this.s.expiryTs)) throw err("Expired");
       if (marketResolved) throw err("MarketResolved");
       const yes = side === "yes";

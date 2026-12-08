@@ -61,11 +61,12 @@ class Rng {
 }
 
 const ALLOWED: Record<string, RageQuitErrorCode[]> = {
-  deposit: [],
-  withdraw: ["InsufficientReserve"],
-  buy: ["CapExceeded", "InsufficientReserve", "Expired", "MarketResolved"],
+  // ZeroAmount: random draws can be 0, which the program rejects (INTERFACE.md 6011).
+  deposit: ["ZeroAmount"],
+  withdraw: ["InsufficientReserve", "ZeroAmount"],
+  buy: ["CapExceeded", "InsufficientReserve", "Expired", "MarketResolved", "ZeroAmount"],
   // Exercise must NEVER fail for reserve reasons if the invariant held before it.
-  exercise: ["InsufficientRight", "Expired", "MarketResolved"],
+  exercise: ["InsufficientRight", "Expired", "MarketResolved", "ZeroAmount"],
 };
 
 function randomOffer(rng: Rng): OfferModel {
@@ -239,7 +240,7 @@ describe("fuzz: random op sequences (SPEC §3 test 7)", () => {
         try {
           m.buyRight(rng.pick(holders), side, amt, NOW);
         } catch (e) {
-          expect((e as RageQuitModelError).code).toMatch(/CapExceeded|InsufficientReserve/);
+          expect((e as RageQuitModelError).code).toMatch(/CapExceeded|InsufficientReserve|ZeroAmount/);
         }
       }
       // now everyone exercises everything, random order and chunking

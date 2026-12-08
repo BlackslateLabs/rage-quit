@@ -64,7 +64,10 @@ describe("error codes", () => {
       "WrongMarket",
       "Unauthorized",
       "MathOverflow",
+      "InvalidExpiry",
+      "ZeroAmount",
     ]);
+    expect(rageQuitErrorNumber("ZeroAmount")).toBe(6011);
     expect(rageQuitErrorNumber("InsufficientReserve")).toBe(6006);
     expect(new RageQuitModelError("MathOverflow").number).toBe(6009);
   });
@@ -289,9 +292,16 @@ describe("SPEC §3 test 6: strikes", () => {
 
 describe("create_offer validations", () => {
   it("expiry must be in the future and <= market end", () => {
-    expectCode(() => createOffer(params({ expiryTs: NOW }), { now: NOW }), "Expired");
-    expectCode(() => createOffer(params({ expiryTs: END + 1n }), { now: NOW }), "Expired");
+    expectCode(() => createOffer(params({ expiryTs: NOW }), { now: NOW }), "InvalidExpiry");
+    expectCode(() => createOffer(params({ expiryTs: END + 1n }), { now: NOW }), "InvalidExpiry");
     createOffer(params({ expiryTs: END }), { now: NOW });
+  });
+  it("zero amounts are rejected with ZeroAmount", () => {
+    const m = createOffer(params(), { now: NOW });
+    expectCode(() => m.deposit(0n), "ZeroAmount");
+    expectCode(() => m.withdraw(0n, NOW), "ZeroAmount");
+    expectCode(() => m.buyRight("alice", "yes", 0n, NOW), "ZeroAmount");
+    expectCode(() => m.exercise("alice", "yes", 0n, NOW), "ZeroAmount");
   });
   it("rejects resolved markets", () => {
     expectCode(() => createOffer(params(), { now: NOW, marketResolved: true }), "MarketResolved");

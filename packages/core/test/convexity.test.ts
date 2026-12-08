@@ -130,8 +130,8 @@ describe("B. every exercise path against the OfferModel", () => {
       { now: 0n },
     );
     m.deposit(1_000_000n * T); // plenty for setup
-    m.buyRight("y", "yes", (outYes + preYes) * u, NOW);
-    m.buyRight("n", "no", (outNo + preNo) * u, NOW);
+    if (outYes + preYes > 0n) m.buyRight("y", "yes", (outYes + preYes) * u, NOW); // zero amounts are rejected (ZeroAmount)
+    if (outNo + preNo > 0n) m.buyRight("n", "no", (outNo + preNo) * u, NOW);
     // build inventory: exercise only one side (so inventory is one-sided) or both (so pairs get redeemed)
     if (preYes > 0n) m.exercise("y", "yes", preYes * u, NOW);
     if (preNo > 0n) m.exercise("n", "no", preNo * u, NOW);

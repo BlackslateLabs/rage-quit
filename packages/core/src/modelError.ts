@@ -13,6 +13,8 @@ export const RAGE_QUIT_ERROR_NAMES = [
   "WrongMarket",
   "Unauthorized",
   "MathOverflow",
+  "InvalidExpiry",
+  "ZeroAmount",
 ] as const;
 
 export type RageQuitErrorCode = (typeof RAGE_QUIT_ERROR_NAMES)[number];
