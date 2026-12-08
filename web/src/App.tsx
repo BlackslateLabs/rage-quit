@@ -1,10 +1,24 @@
-// Placeholder. The real UI is designed with Suparno before it gets built (see docs/PROGRESS-LOG.md).
-function App() {
+import { lazy, Suspense } from 'react'
+import { usePath } from './router'
+import Landing from './landing/Landing'
+
+// Everything past the landing needs the wallet + Solana stack; load it only when someone goes there.
+const AppShell = lazy(() => import('./app/AppShell'))
+
+export default function App() {
+  const path = usePath()
+  if (path === '/' || path === '') return <Landing />
   return (
-    <main className="min-h-screen grid place-items-center">
-      <h1 className="text-4xl font-bold">RAGE QUIT</h1>
-    </main>
+    <Suspense fallback={<Loading />}>
+      <AppShell path={path} />
+    </Suspense>
   )
 }
 
-export default App
+function Loading() {
+  return (
+    <div className="grid min-h-screen place-items-center bg-pit font-mono text-sm font-semibold text-ash">
+      OPENING THE VAT…
+    </div>
+  )
+}
