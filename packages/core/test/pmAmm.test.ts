@@ -5,6 +5,8 @@ import { estimateSwapOutput } from "@pm-amm/sdk/math";
 import type { MarketAccount } from "@pm-amm/sdk";
 import {
   compareExit,
+  curveBuy,
+  curveSell,
   findCrossover,
   floorPayout,
   lEffAt,
@@ -89,6 +91,21 @@ describe("fee", () => {
           expect(Math.abs(Number(q.tokensOutRaw) - sdk.output)).toBeLessThan(5e-7 * v.lEff + 2);
         }
       }
+    }
+  });
+});
+
+describe("curve", () => {
+  it("sell is the exact inverse of buy (path independence of the pm-AMM invariant)", () => {
+    for (const side of ["yes", "no"] as const) {
+      const L = 4e8;
+      const { reserveYes: x, reserveNo: y } = reservesFromPrice(0.6, L);
+      const buy = curveBuy(x, y, L, 25e6, side);
+      // After buying `output` tokens of `side` for 25 USDC, selling them back returns the 25 USDC.
+      const back = curveSell(buy.xNew, buy.yNew, L, buy.output, side);
+      expect(back.output).toBeCloseTo(25e6, 0);
+      expect(back.xNew).toBeCloseTo(x, 0);
+      expect(back.yNew).toBeCloseTo(y, 0);
     }
   });
 });

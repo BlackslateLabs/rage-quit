@@ -147,7 +147,7 @@ function findYFromX(xTarget: number, lEff: number): number {
   return xyFromU((lo + hi) / 2, lEff).y;
 }
 
-interface CurveResult {
+export interface CurveResult {
   /** Gross output in raw units (USDC for a sell, tokens for a buy), before flooring and fees. */
   output: number;
   xNew: number;
@@ -155,7 +155,7 @@ interface CurveResult {
 }
 
 /** Sell `delta` raw tokens of `side` into the curve (YesToUsdc / NoToUsdc). pm_math.rs. */
-function curveSell(x: number, y: number, lEff: number, delta: number, side: MarketSide): CurveResult {
+export function curveSell(x: number, y: number, lEff: number, delta: number, side: MarketSide): CurveResult {
   const dir = side === "yes" ? -delta : delta;
   const z = Math.max(-Z_CLAMP, Math.min(Z_CLAMP, (y - x + dir) / lEff));
   const { x: xn, y: yn } = xyFromU(z, lEff);
@@ -163,7 +163,7 @@ function curveSell(x: number, y: number, lEff: number, delta: number, side: Mark
 }
 
 /** Buy `side` tokens with `delta` raw USDC (already net of the fee). Same curve as the SDK's estimateSwapOutput. */
-function curveBuy(x: number, y: number, lEff: number, delta: number, side: MarketSide): CurveResult {
+export function curveBuy(x: number, y: number, lEff: number, delta: number, side: MarketSide): CurveResult {
   if (side === "yes") {
     const yn = y + delta;
     const xn = findXFromY(yn, lEff);
