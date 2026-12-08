@@ -1,8 +1,10 @@
-// Metaball lava for the hero vat. A low-res ImageData field (≈4.5 CSS px per cell, upscaled
-// by the browser) with a wavy surface, falling drips that merge into it, a heat ramp
+// Metaball lava for the hero vat. A low-res ImageData field (≈2.8 CSS px per pixel, upscaled
+// by the browser: chunky on purpose, but not blocky) with a wavy surface, falling drips that merge into it, a heat ramp
 // (deep red → orange → white-hot), a bright rim at the skin and drifting dark crust.
 
+// The shapes are designed in "cells" of 4.5 CSS px; RES pixels are rendered per cell per axis.
 const CSS_PX_PER_CELL = 4.5
+const RES = 1.6
 
 interface Drip {
   x: number
@@ -30,15 +32,15 @@ export class LavaVat {
 
   /** Match the field to the element's CSS size. Cheap to call on every resize. */
   resize(cssW: number, cssH: number) {
-    const W = Math.max(48, Math.round(cssW / CSS_PX_PER_CELL))
-    const H = Math.max(48, Math.round(cssH / CSS_PX_PER_CELL))
+    const W = Math.max(64, Math.round((cssW / CSS_PX_PER_CELL) * RES))
+    const H = Math.max(64, Math.round((cssH / CSS_PX_PER_CELL) * RES))
     if (W === this.W && H === this.H) return
     this.W = this.canvas.width = W
     this.H = this.canvas.height = H
     this.img = this.ctx.createImageData(W, H)
     this.wave = new Float32Array(W)
-    const n = Math.max(3, Math.min(12, Math.round(W / 36)))
-    this.drips = Array.from({ length: n }, () => ({ x: Math.random() * W, y: -20, vy: 0, r: 5 + Math.random() * 4, wait: Math.random() * 2.5 }))
+    const n = Math.max(3, Math.min(12, Math.round(W / RES / 36)))
+    this.drips = Array.from({ length: n }, () => ({ x: (Math.random() * W) / RES, y: -20, vy: 0, r: 5 + Math.random() * 4, wait: Math.random() * 2.5 }))
   }
 
   /**
@@ -51,9 +53,12 @@ export class LavaVat {
     const { W, H, img, wave, drips } = this
     if (!img) return
     const d = img.data
-    const surf = H * (1 - level)
-    for (let x = 0; x < W; x++) {
-      wave[x] = surf + Math.sin(x * 0.06 + T * 1.4) * 2 + Math.sin(x * 0.021 - T * 0.9) * 3 + Math.sin(x * 0.17 + T * 2.3) * 0.8
+    // Physics and the field are in cell units; pixel (px, py) samples cell (px / RES, py / RES).
+    const Wc = W / RES
+    const surf = (H / RES) * (1 - level)
+    for (let px = 0; px < W; px++) {
+      const x = px / RES
+      wave[px] = surf + Math.sin(x * 0.06 + T * 1.4) * 2 + Math.sin(x * 0.021 - T * 0.9) * 3 + Math.sin(x * 0.17 + T * 2.3) * 0.8
     }
 
     const step = Math.min(dt, 0.05)
@@ -65,7 +70,7 @@ export class LavaVat {
       q.vy += 26 * step
       q.y += q.vy * step * 3
       if (q.y > surf + 6) {
-        q.x = 10 + Math.random() * (W - 20)
+        q.x = 10 + Math.random() * (Wc - 20)
         q.y = -12
         q.vy = 0
         q.r = 5 + Math.random() * 4
@@ -75,9 +80,11 @@ export class LavaVat {
     const live = drips.filter((q) => q.wait <= 0)
 
     let i = 0
-    for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W; x++, i += 4) {
-        const dy = y - wave[x]
+    for (let py = 0; py < H; py++) {
+      const y = py / RES
+      for (let px = 0; px < W; px++, i += 4) {
+        const x = px / RES
+        const dy = y - wave[px]
         // Heat saturates a few cells under the skin so a full vat stays orange; drips add the white-hot spots.
         let f = dy > 0 ? 1.2 + 1.5 * (1 - Math.exp(-dy * 0.07)) : 1.2 * Math.exp(dy * 0.32)
         for (const q of live) {
