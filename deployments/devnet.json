@@ -1,0 +1,76 @@
+{
+  "demo": {
+    "kind": "judge market (long-lived)",
+    "updatedAt": "2026-12-08T14:34:58.022Z",
+    "marketPda": "BeHEyYAECLcd37r8ZEKoLrYkmuyycjEWDNckm975epgV",
+    "marketId": 71892494878895,
+    "marketName": "Will SOL close above $150 on 20 Dec 2026?",
+    "endTs": 1797724802,
+    "endIso": "2026-12-20T00:00:02.000Z",
+    "collateralMint": "4uNC7TBrvogQZjNAN2DbaXzJa94aPQ92vXcXfzqnaWDE",
+    "collateral": "own",
+    "yesMint": "7FkgFLHwRQ25BmNteqK92aQoc5A8o94NjZgQmA9hzkZJ",
+    "noMint": "95nyRkWh9Zr5wsmWVfcKk79Mj2RVSkfwX5GKbupG9CsB",
+    "vault": "C3HKAaZmFxQkbQpAgpvKKPMts1zPeCY9egRYxDgJfwuk",
+    "pmAmmAppLink": "https://pm-amm-devnet.vercel.app/market/71892494878895",
+    "marketSolscan": "https://solscan.io/account/BeHEyYAECLcd37r8ZEKoLrYkmuyycjEWDNckm975epgV?cluster=devnet",
+    "offer": {
+      "pda": "FGkF1xTyvMPBN9SbJvvfAjkfMzDshKwPx3rgDqcZwahd",
+      "solscan": "https://solscan.io/account/FGkF1xTyvMPBN9SbJvvfAjkfMzDshKwPx3rgDqcZwahd?cluster=devnet",
+      "nonce": "15801517615310127045",
+      "underwriter": "A1FYLX1jzEAoUcjTu53uAXqHc3cHVkbWQonjGBmJWe4p",
+      "kYes": 400000,
+      "kNo": 400000,
+      "premium": 40000,
+      "capPerSide": 50000,
+      "depositUsdc": 12000,
+      "expiryTs": 1797721202,
+      "expiryIso": "2026-12-19T23:00:02.000Z",
+      "escrowUsdc": "FDzUGLTyMMLPiE2pNo81PcdC1Ensbn7eSd6qZ8XD3PXA",
+      "escrowYes": "7oxjYEvzSv3xUudrrcqg6Kto54KNqL2oeRdmW9xdpxJW",
+      "escrowNo": "AAwraMaeUp1X89Hv5SXbpZ8Yx8fBU3uCDLHTZ7StpZFM"
+    },
+    "seededHolders": {
+      "holder-yes": "45bcRgahLHS7Bs2Fm3by4T8AWDRxHX1QCotaM16GbEbG",
+      "holder-no": "6EjnWuuyV1GAhMZ4LCzh9TK5V9T6JY2h8EF8bam3Hhkt"
+    },
+    "seeded": {
+      "yesRightsBoughtAndExercised": 10000,
+      "noRightsBoughtNotExercised": 1000
+    },
+    "txs": {
+      "createMarket": {
+        "signature": "221DZMWC1aZEqxSgxPJXjkypF9N6rnbUPdsytPnKPMD7t6YRJZqZcs64M7fUttgYpLCi2cdmtCwLXV58fxiF1jNc",
+        "solscan": "https://solscan.io/tx/221DZMWC1aZEqxSgxPJXjkypF9N6rnbUPdsytPnKPMD7t6YRJZqZcs64M7fUttgYpLCi2cdmtCwLXV58fxiF1jNc?cluster=devnet"
+      },
+      "holder-yes.usdcToYes": {
+        "signature": "5NqS6Q32chV7efUgGpU8ofNkqzGgkvR1N3F99nKRAcrVR5pgRwPwbCbmkbp4z29jaWeQ7Wyt729s7CrQpRQVV4ME",
+        "solscan": "https://solscan.io/tx/5NqS6Q32chV7efUgGpU8ofNkqzGgkvR1N3F99nKRAcrVR5pgRwPwbCbmkbp4z29jaWeQ7Wyt729s7CrQpRQVV4ME?cluster=devnet"
+      },
+      "holder-no.usdcToNo": {
+        "signature": "66AwBup52fDKPhod7wFgZsruU2qffsqSbNXfz5av5eecJf7wXs8Xdgn6Ni3jbEKEYM3W7xoXaKDUsS8fXmJEBsJh",
+        "solscan": "https://solscan.io/tx/66AwBup52fDKPhod7wFgZsruU2qffsqSbNXfz5av5eecJf7wXs8Xdgn6Ni3jbEKEYM3W7xoXaKDUsS8fXmJEBsJh?cluster=devnet"
+      },
+      "create_offer": {
+        "signature": "63BUxbYFrVuyiRqfZyYpGS5ZK1gSVtEQNzaffrwMjYVBm3XaqMRXrrGrsHSZf32NgNhfhHDM4uz2gt1febHygxHG",
+        "solscan": "https://solscan.io/tx/63BUxbYFrVuyiRqfZyYpGS5ZK1gSVtEQNzaffrwMjYVBm3XaqMRXrrGrsHSZf32NgNhfhHDM4uz2gt1febHygxHG?cluster=devnet"
+      },
+      "deposit": {
+        "signature": "WP2JAxX6GVEPutNh74bX4cUciaYyCg7giZn8vKwQZWXAgjK8cBzhcMBtgzgus8ZEtr79BeXwUZXJUaU4ENuAjeo",
+        "solscan": "https://solscan.io/tx/WP2JAxX6GVEPutNh74bX4cUciaYyCg7giZn8vKwQZWXAgjK8cBzhcMBtgzgus8ZEtr79BeXwUZXJUaU4ENuAjeo?cluster=devnet"
+      },
+      "holder-yes.buy_right(yes)": {
+        "signature": "3j4mMceZsQoMPUgu4zvBK3La6ossLummppb4yuaHQ1JcMju4L8RyM7uHkq7nBizJtgRLwfD5YupHgQGna4ms3PWp",
+        "solscan": "https://solscan.io/tx/3j4mMceZsQoMPUgu4zvBK3La6ossLummppb4yuaHQ1JcMju4L8RyM7uHkq7nBizJtgRLwfD5YupHgQGna4ms3PWp?cluster=devnet"
+      },
+      "holder-yes.exercise(yes)": {
+        "signature": "2n6aqLx8EGmne8B3hyugfNDch8WiRo3iTBzZkWMvUdSHk3mgXTc86yRMLRaWyUnPLEKbHoPVWzGqgPBwwgqr8QDk",
+        "solscan": "https://solscan.io/tx/2n6aqLx8EGmne8B3hyugfNDch8WiRo3iTBzZkWMvUdSHk3mgXTc86yRMLRaWyUnPLEKbHoPVWzGqgPBwwgqr8QDk?cluster=devnet"
+      },
+      "holder-no.buy_right(no)": {
+        "signature": "4ECEEPZQ4Zp7EdVqi1oBRu4quYLdeSQJaK2Z1XkmZs8NK8NiYND7WTXnbFGVreYq7ocFiHZbPBbeZZfbro6tkMmu",
+        "solscan": "https://solscan.io/tx/4ECEEPZQ4Zp7EdVqi1oBRu4quYLdeSQJaK2Z1XkmZs8NK8NiYND7WTXnbFGVreYq7ocFiHZbPBbeZZfbro6tkMmu?cluster=devnet"
+      }
+    }
+  }
+}
