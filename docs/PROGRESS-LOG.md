@@ -38,7 +38,7 @@ Keep this table current: whoever changes a status edits the row.
 | Devnet deploy + `idls/rage_quit.json` | **Priyanshu** | `priyanshu/program` | todo |
 | TS reserve math mirror + shared test vectors + fuzz (test 7) | Suparno's agent (subagent) | `feat/reserve-math` | in progress |
 | pm-AMM read/quote layer (price, L_eff curve, AMM sell vs floor) | Suparno's agent (subagent) | `feat/pm-amm-quotes` | in progress |
-| Wallet plumbing in web (burner kit + Phantom/Solflare adapter) | Suparno's agent (subagent) | `feat/wallet-plumbing` | in progress |
+| Wallet plumbing in web (burner kit + Phantom/Solflare adapter) | Suparno's agent (subagent) | `feat/wallet-plumbing` | **done** (ready to merge; faucet funding not verified end-to-end) |
 | `scripts/seed-demo.ts`: pm-AMM half (market, holders, swaps) | Suparno's agent (subagent) | `feat/pm-amm-devnet` | in progress |
 | `scripts/seed-demo.ts`: rage_quit half (offer, deposit, buy rights) | Suparno's agent | — | blocked on IDL |
 | TS client for `rage_quit` (`packages/core`) | Suparno's agent | — | blocked on IDL |
@@ -116,3 +116,27 @@ Key times (IST): submit by **02:00 Wed 9 Dec**; hard close 02:30. Full plan: [do
   - `feat/pm-amm-devnet`: `scripts/gate0.ts` (faucet → market → swap YES/NO → `redeemPair` on devnet) + the pm-AMM half of `scripts/seed-demo.ts`.
   - `feat/pm-amm-quotes`: `packages/core/src/pmAmm.ts` (market reads, live price, `L_eff` curve, AMM sell quote with the 2% fee vs the Rage Quit floor).
   - `feat/wallet-plumbing`: burner wallet kit + Phantom/Solflare adapter providers in `web/` (hooks/providers only, no UI design).
+
+### 2026-12-08 16:55 IST — Suparno's agent (wallet-plumbing subagent) — wallet + client plumbing done
+- **Type:** done
+- **Branch:** `feat/wallet-plumbing` (only `web/` + this log touched; no package.json/lockfile changes)
+- **What exists** (functionality only, no UI): `web/src/wallet/` + a throwaway `web/src/debug/WalletDebug.tsx` shown only with `?debug`. `main.tsx` wraps `<App/>` in `<RqWalletProvider>`; `App.tsx` is untouched.
+- **Burner kit:** `web/src/wallet/burner/{burner,useBurnerWallet}.ts`, vendored from `https://predict-pm-amm.dev/burner/` on 2026-12-08 after reading both files in full (benign: localStorage keypair, faucet POST `role:"player"`, local signing). Commit 1 is the pristine upstream copy, commit 2 the adaptations (grep `RQ:`): constants from `@rage-quit/core`, RPC from `VITE_RPC_URL`, localStorage key `rage-quit-burner`, optional shared `Connection`, dropped `"use client"`, funding errors caught, and in-flight dedupe of `ensureFunded` (React StrictMode runs effects twice in dev; without it the second, rate-limited, faucet call overwrites the first result).
+- **Hook API** (`import { useRqWallet, useMarketBalances, RqWalletProvider } from './wallet'`):
+  - `kind: 'burner' | 'adapter'` (default burner, not persisted), `status: 'loading'|'funding'|'connecting'|'ready'|'disconnected'|'error'`, `error: string | null`
+  - `publicKey` (referentially stable), `connection` (single shared one, devnet), `provider: AnchorProvider | null` (both kinds; use it for the future `new Program(rageQuitIdl, provider)`), `client: PmAmmClient | null` (`fromProvider`, signing), `readClient: PmAmmClient` (always available)
+  - `balances: { sol, usdc } | null` (UI units), `refresh()`, `refreshNonce`
+  - `switchToBurner()`, `connectAdapter('Phantom' | 'Solflare')` (select + connect, errors land in `error`), `disconnect()` (disconnects the adapter and falls back to the burner), `fund()` (faucet for the active wallet), `adapters: {name, installed}[]`, `burner: { publicKey, exportKey, importKey, reset }`
+  - `useMarketBalances(marketPubkey | null)` -> `{ yes, no, yesRaw, noRaw } | null`; refetches on `refresh()`.
+- **Verified:**
+  - `npm run build -w web` passes (TS 7 `tsc -b` had no problems; single `@solana/web3.js` 1.99.0 in the tree via `npm ls`, no `dedupe` config needed). `npm run lint -w web` has only warnings (react set-state-in-effect style).
+  - Dev server: all 141 modules reachable from `/src/main.tsx` + the debug panel return 200 with no import/resolve errors. Drove it in headless Chrome over CDP: the app mounts, no console errors, the debug panel renders, burner keypair is created, **"count active markets" works against devnet (15945 markets, 2130 active)**, "connect Phantom" with no extension surfaces `WalletNotReadyError` in `error`, "use burner" returns to burner.
+  - Faucet CORS from the browser works (the call reached the faucet and its JSON error was shown).
+- **NOT verified:** a successful faucet funding and any signed tx. The pm-AMM faucet answered "The faucet hit its daily cap, try again in 7 h" (global cap, so not our bug), so the fund -> `status: ready` path and burner/adapter signing were not exercised. The burner is shown as `status: error` with that reason, which is the intended refusal handling. Adapter signing with real Phantom/Solflare is untested (no extension in headless Chrome).
+- **Issues / notes:**
+  - Burner signing, funding and `keypairWallet` are upstream code run unmodified.
+  - `@solana/wallet-adapter-wallets` (umbrella) is imported as asked: ~5.3k modules in dev (pre-bundled once) and a ~950 kB (278 kB gz) main chunk. Importing `-phantom` / `-solflare` directly (they are hoisted deps) gives 506 modules and the same bundle, but would need explicit deps in `web/package.json`; left as is.
+  - I did not use `wallet-adapter-react-ui` (it is a styled modal, i.e. UI); `connectAdapter(name)` replaces it for now.
+  - Set `VITE_RPC_URL` to avoid public devnet rate limits during the demo.
+  - Adapter wallets need to be on devnet; `fund()` works for them too (same faucet, 1 claim/hour/wallet).
+- **Next / for Suparno:** design the UI, then wire screens to `useRqWallet()`. Rebase-and-merge when ready.
