@@ -42,12 +42,12 @@ Keep this table current: whoever changes a status edits the row.
 | Wallet plumbing in web (burner kit + Phantom/Solflare adapter) | Suparno's agent (subagent) | `feat/wallet-plumbing` | **done** (merged to main; faucet funding not verified end-to-end) |
 | `scripts/seed-demo.ts`: pm-AMM half (market, holders, swaps) | Suparno's agent (subagent) | `feat/pm-amm-devnet` | **done** (run on devnet) |
 | `scripts/seed-demo.ts`: rage_quit half (offer, deposit, buy rights) | Suparno's agent (seed+faucet) | `feat/seed-and-faucet` → main | **done** (run on devnet) |
-| TS client for `rage_quit` (`packages/core/src/rageQuit.ts`) + web `ChainRageQuitClient` + real-position flow | Suparno's agent (Sonnet, chain client) | `feat/chain-client` | **done, verified live on devnet** (smoke + headless UI) |
+| TS client for `rage_quit` (`packages/core/src/rageQuit.ts`) + web `ChainRageQuitClient` + real-position flow | Suparno's agent (Sonnet, chain client) | `feat/chain-client` → main | **done, verified live on devnet** (smoke + headless UI) |
 | Frontend: landing ("Containment" design) | **Suparno** (built by Suparno's agent) | `feat/landing` → main | **done** |
 | Frontend: app foundation (client contract, mock client, layout, wallet button, toasts) | Suparno's agent | main | **done** |
 | Frontend: market page (`/market`) | Suparno's agent (Sonnet subagent) | `feat/market-page` → main | **done** (mock client until the IDL lands) |
 | Frontend: underwriter dashboard (`/underwrite`) | Suparno's agent (Sonnet subagent) | `feat/underwriter-dashboard` → main | **done** (mock client until the IDL lands) |
-| Vercel deploy + long-lived judge market | Suparno | main | site live; judge market seeded; env vars being set by Suparno |
+| Vercel deploy + long-lived judge market | Suparno | main | **done**: https://rage-quit.vercel.app runs the chain client on the judge market; env vars set; `/api/faucet` live |
 | README, video, submission | both | — | todo |
 
 Key times (IST): submit by **02:00 Wed 9 Dec**; hard close 02:30. Full plan: [docs/SPEC.md](SPEC.md).
@@ -401,3 +401,14 @@ Key times (IST): submit by **02:00 Wed 9 Dec**; hard close 02:30. Full plan: [do
 - Program `4iiVL4oS…` is executable. Ran `packages/core/scripts/chain-smoke.ts` (throwaway wallets, own-collateral market `4BC5MoQRyqzc98Kjah4UC8YDsbKPmWuggmh1V6rRkU32`): create_offer + deposit in ONE tx, buy_right (both sides), withdraw above reserve -> `InsufficientReserve` (rejected in simulation, no popup), stranger withdraw -> `Unauthorized`, exercise YES (paid 8, no pair), exercise NO with `pairsRedeemed` 20 via pm-AMM `redeem_pair` (escrow 1 -> 13), early reclaim -> `NotExpired`, reclaim after expiry (ATAs closed, reads 0). Exercise tx with redeem_pair: https://solscan.io/tx/56AJX5rY36a2NKew6h8swwqGeEYiMLmpDd4FhqndGmELWPNBJ51NXPCsMtzgYsdh28cTdZTJm412jcScTYxZQokU?cluster=devnet
 - Headless UI (chain mode, burner wallet): buy YES on pm-AMM from the market page, buy protection, RAGE QUIT pays $40.37; underwriter page: create offer + deposit, withdraw, safety demo shows REJECTED `InsufficientReserve` with escrow unchanged, reclaim after expiry.
 - **Finding / fix:** a public-RPC 429 on the first market read made the app fall back to the synthetic market and the MOCK client. `useDemoMarket` now retries (gives up only if the market is missing or 8 reads fail). **Use a keyed `VITE_RPC_URL` for the judged deploy.**
+
+### 2026-12-08 20:55 IST — Suparno's agent — all three branches merged; live site E2E on the real program passes
+- **Type:** task finished + finding
+- **Branch:** main
+- Merged `feat/seed-and-faucet`, `feat/devnet-deploy`, `feat/chain-client` (rebase, log conflicts kept both sides). `deployments/devnet.json` now has `program`/`build`/`tests`/`proofs` + `demo`. Core 104 tests, web build/lint green.
+- Suparno set the Vercel env vars (`VITE_RPC_URL` + `RPC_URL` = Helius devnet, `VITE_DEMO_MARKET` = judge market, `VITE_COLLATERAL_MINT` = own mint, `FAUCET_SECRET_KEY`).
+- **Finding / fixed:** `/api/faucet` crashed on Vercel with `ERR_REQUIRE_ESM`: `@solana/web3.js` → `rpc-websockets@9.3.9` → `uuid@14` (ESM-only), and Vercel's Node runtime refuses require(esm) (local Node 24 allows it, so it only showed in production). Root `package.json` override pins `rpc-websockets`' `uuid` to `^8.3.2` (CJS, same `v1`). Reproduce check: `node --no-experimental-require-module -e "require('@solana/web3.js')"`.
+- **Live E2E on https://rage-quit.vercel.app (chain mode, fresh burner):** LIVE ON DEVNET strip, faucet funded $1,000, bought 100 NO on pm-AMM, bought protection, RAGE QUIT paid $40.00 with **`redeem_pair(100)`** against the seeded YES inventory: https://solscan.io/tx/bXCow3pM31Qmg2hcJnpppZfBBXVi7TF7AUGtnFiTLPCk6m79YS5AaA86vPGLU3wZqpDaEcDZyS91bVmoHuMg8hg?cluster=devnet . Deep links OK.
+- UI fixes from it: countdown shows `11d 08:56` for ≥1 day (was overflowing the card), melt-chart floor labels flip inside the plot when the offer ends at the window's left edge.
+- Next: README rewrite + screenshots (Sonnet agent, `feat/readme`).
+
