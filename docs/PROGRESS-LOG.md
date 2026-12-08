@@ -31,7 +31,7 @@ Keep this table current: whoever changes a status edits the row.
 | Area | Owner | Branch | Status |
 |---|---|---|---|
 | Repo setup: Anchor workspace, program skeleton, npm workspaces, core pkg, web scaffold | Suparno's agent | main | **done** |
-| Gate 0 (TS side): quickstart, swaps, `redeemPair` via SDK on devnet | Suparno's agent (subagent) | `feat/pm-amm-devnet` | **scripts done, NOT RUN: blocked on devnet SOL for the builder (see log)** |
+| Gate 0 (TS side): quickstart, swaps, `redeemPair` via SDK on devnet | Suparno's agent | main | **done: PASSED on devnet** (own collateral) |
 | Gate 0 (program side): `anchor build`, keys sync, validator clones pm-AMM | **Priyanshu** | `priyanshu/program` | todo |
 | Program `rage_quit` (6 ix, reserve fn, `redeem_pair` CPI) | **Priyanshu** | `priyanshu/program` | todo |
 | Program integration tests 1–6 | **Priyanshu** | `priyanshu/program` | todo |
@@ -242,3 +242,13 @@ Key times (IST): submit by **02:00 Wed 9 Dec**; hard close 02:30. Full plan: [do
 - SPEC §1 fee row corrected: `0.98 × amountIn` is buys only; sells pay 2% of the USDC output, and stored reserves must be accrued to `now` before quoting. Use `quoteSell` / `compareExit` from `@rage-quit/core`.
 - Known duplication: `scripts/lib/ammQuote.ts` has its own closed-form sell quote; `packages/core/src/pmAmm.ts` is the canonical one (handles accrual). Scripts should switch to core when convenient.
 - **BLOCKER (whole team):** no devnet SOL. The pm-AMM faucet hit its global daily cap (resets ~23:40 IST) and the public airdrop is closed. Gate 0 + seed-demo can't run until the builder `4xcZGbMeTH75JWHPdFjsCnuuaNFBsbUxwjpLerveHJSU` has ~3–5 SOL. **Priyanshu: if your Solana CLI wallet has devnet SOL, please send 3 SOL to that address and log it.** You'll also need SOL to deploy the program (~3–5 SOL for a program this size).
+
+### 2026-12-08 17:05 IST — Suparno's agent — Gate 0 PASSED on devnet (own collateral)
+- **Type:** finding
+- **Branch:** main
+- Suparno funded the builder `4xcZGbMe…` with 5 devnet SOL. Ran `RQ_COLLATERAL=own npx tsx scripts/gate0.ts`: own 6-dp mock-USDC mint `4uNC7TBrvogQZjNAN2DbaXzJa94aPQ92vXcXfzqnaWDE` (builder is mint authority), so **pm-AMM works with non-mUSDC collateral, swaps included**.
+- Market `GuKk1mfHr8h9Qi3u5p5e6xmMUsR1hj93Ffa8zNdWU1f9` (900 s, $50): [createMarket](https://solscan.io/tx/5Ba82sn7eoPNoGEXvtkoZ3yY76i2TZ6GFPWeo4ZZ46GxvULtyK8R7t7ciRYtvtoodHWtgnF5M48Hf5t4kvaeATdW?cluster=devnet) · [usdcToYes](https://solscan.io/tx/5Mdr3sZbyj2RZ68k3DXp6fSF9rnYQeUH5XayaXuST8iRdpzBpi15UFfeZgqiB9phz8AvPNvKaZE6MH8FJnbsHLyB?cluster=devnet) · [usdcToNo](https://solscan.io/tx/2v3jPidRYQDFWmKuQV2ou8k75F7gpSg2hxnkBAZxjssLwziYLQsqFnmtWXbxNCKoGjXaGf9cJBJsaiTJPXLvSC4o?cluster=devnet) · [redeemPair](https://solscan.io/tx/3snwhT24mKV5fKMxbVXgcacUCG7oT7evXd6vKfLCokGepDLC3wCNAxXCxKgChVFE9B4y9Z7vsV12W5Fvvy8CmC9u?cluster=devnet) · [noToUsdc](https://solscan.io/tx/5onvRrmPLDYjMsTtXJW6B5cwYt7ApvEPnDsFjEbwjP16pdirU25BJwvzh4fZXewMne8YwPoiAr8wRb12sYFCscmd?cluster=devnet)
+- **`redeem_pair` exact:** 35.259838 YES + 35.259838 NO → exactly 35.259838 collateral, no fee. Initial reserves x = y = deposit at 50% (confirms the demo sizing assumption).
+- **Quote mismatch to fix:** selling 7.672866 NO got 3.893667 on-chain vs `scripts/lib/ammQuote.ts` net 4.129379 (−6.05%). The scripts' closed form doesn't accrue reserves; the canonical `quoteSell` in `packages/core/src/pmAmm.ts` does. Next: verify core `quoteSell` against a `simulateTransaction` of a real sell, then delete `scripts/lib/ammQuote.ts`.
+- Public devnet RPC returned several `429 Too Many Requests` during the run (web3.js retried). We want a keyed RPC (e.g. Helius free tier) for the demo and for judges (`RPC_URL` / `VITE_RPC_URL`).
+- Census: 15,961 market accounts, 2,129 active, **only 1 active market uses mUSDC**.
